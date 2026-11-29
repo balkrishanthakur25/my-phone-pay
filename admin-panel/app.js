@@ -122,6 +122,111 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const successAudioState = {
+  context: null,
+  unlockPromise: null,
+  playedReferences: new Set(),
+  pendingReferences: new Set()
+};
+
+function unlockSuccessAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    console.warn("Success audio is unavailable in this browser");
+    return Promise.resolve(false);
+  }
+
+  try {
+    if (!successAudioState.context) {
+      successAudioState.context = new AudioContextClass();
+    }
+
+    const context = successAudioState.context;
+    if (context.state === "running") {
+      return Promise.resolve(true);
+    }
+
+    // Resume and start a silent buffer during a user gesture to unlock iOS Safari audio.
+    const silent = context.createBufferSource();
+    silent.buffer = context.createBuffer(1, 1, context.sampleRate);
+    silent.connect(context.destination);
+    silent.start(0);
+
+    successAudioState.unlockPromise = Promise.resolve(context.resume())
+      .then(() => context.state === "running")
+      .catch((error) => {
+        console.warn("Could not unlock payment success audio", error);
+        return false;
+      });
+    return successAudioState.unlockPromise;
+  } catch (error) {
+    console.warn("Could not initialize payment success audio", error);
+    return Promise.resolve(false);
+  }
+}
+
+function initSuccessAudioUnlock() {
+  ["pointerdown", "touchend", "keydown"].forEach((eventName) => {
+    document.addEventListener(eventName, unlockSuccessAudio, {
+      capture: true,
+      passive: true,
+      once: true
+    });
+  });
+}
+
+async function playSuccessSound(transactionReference) {
+  const reference = String(transactionReference || "").trim();
+  if (!reference || successAudioState.playedReferences.has(reference) || successAudioState.pendingReferences.has(reference)) {
+    return false;
+  }
+
+  successAudioState.pendingReferences.add(reference);
+  try {
+    const context = successAudioState.context;
+    let audioReady = context && context.state === "running";
+    if (!audioReady && successAudioState.unlockPromise) {
+      audioReady = await successAudioState.unlockPromise;
+    }
+    if (!audioReady || !context || context.state !== "running") {
+      console.warn("Payment was confirmed, but browser audio is still locked");
+      return false;
+    }
+
+    const now = context.currentTime + 0.025;
+    const notes = [
+      { frequency: 880, start: now, duration: 0.28, volume: 0.11 },
+      { frequency: 1174.66, start: now + 0.105, duration: 0.36, volume: 0.085 }
+    ];
+
+    notes.forEach(({ frequency, start, duration, volume }) => {
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(envelope);
+      envelope.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    });
+
+    successAudioState.playedReferences.add(reference);
+    if (successAudioState.playedReferences.size > 100) {
+      const oldestReference = successAudioState.playedReferences.values().next().value;
+      successAudioState.playedReferences.delete(oldestReference);
+    }
+    return true;
+  } catch (error) {
+    console.warn("Could not play payment success sound", error);
+    return false;
+  } finally {
+    successAudioState.pendingReferences.delete(reference);
+  }
+}
+
 async function postJson(url, body) {
   const response = await fetch(url, {
     method: "POST",
@@ -513,9 +618,15 @@ async function tryBackendPayment(payment) {
     detail: payment.detail || "",
     message: payment.message || ""
   });
-  state.backendMode = payload.mode || "server";
+
+  const reference = String(payload.reference || "").trim();
+  if (payload.success !== true || payload.mode !== "mock" || !reference) {
+    throw new Error("The demo payment service did not confirm this transaction");
+  }
+
+  state.backendMode = payload.mode;
   return {
-    reference: payload.reference || null,
+    reference,
     timestamp: payload.timestamp || null
   };
 }
@@ -530,12 +641,7 @@ async function completeDemoPayment() {
   const startedAt = performance.now();
 
   try {
-    let serverData = null;
-    try {
-      serverData = await tryBackendPayment(paymentContext);
-    } catch (_serverError) {
-      state.backendMode = "local";
-    }
+    const serverData = await tryBackendPayment(paymentContext);
 
     const elapsed = performance.now() - startedAt;
     if (elapsed < 1400) {
@@ -559,13 +665,14 @@ async function completeDemoPayment() {
     }
 
     showSuccess(payment);
+    void playSuccessSound(serverData.reference);
     triggerSuccessHaptic();
     resetPendingPayment(false);
   } catch (_error) {
     hideLoading();
     state.paymentInProgress = false;
     openDemoConfirm();
-    showToast("Payment failed. Try again");
+    showToast("Demo payment was not confirmed. Try again.");
   } finally {
     state.paymentTimer = null;
   }
@@ -1537,6 +1644,7 @@ function smartAction(action) {
         showToast("Enter any 4–6 digit demo code");
         return;
       }
+      void unlockSuccessAudio();
       completeDemoPayment();
       break;
     }
@@ -1714,6 +1822,7 @@ renderSearch();
 renderAlerts();
 renderHistory();
 initPwa();
+initSuccessAudioUnlock();
 initHeroRotator();
 initViewportSupport();
 scheduleStatusTimeTick();
