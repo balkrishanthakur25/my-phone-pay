@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#30006a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PayFlow" />
+  <title>PayFlow</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,1,0" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app" id="appRoot">
+    <header class="hero">
+      <div class="status-bar">
+        <span class="status-time" id="statusTime">9:41</span>
+        <div class="status-right">
+          <span class="status-pill">Vo LTE</span>
+          <span class="status-pill">4G+</span>
+          <span class="status-signal" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="status-wifi" aria-hidden="true"></span>
+          <span class="status-battery" aria-hidden="true">
+            <span class="battery-fill" id="batteryFill"></span>
+          </span>
+          <span class="status-percent" id="batteryPercent">72%</span>
+        </div>
+      </div>
+
+      <div class="top-tools">
+        <button class="avatar-btn action" data-action="profile" aria-label="Profile">
+          <span>PF</span>
+        </button>
+        <button class="circle-btn action" data-action="help" aria-label="Help">
+          <span class="material-symbols-rounded nav-glyph">help</span>
+        </button>
+        <button class="circle-btn install-btn action hidden" id="installBtn" data-action="install-app" aria-label="Install app">
+          <span class="material-symbols-rounded nav-glyph">download</span>
+        </button>
+      </div>
+
+      <div class="banner-rotator" id="heroRotator" aria-label="Top offers">
+        <button class="save-banner silver rotator-slide action active" data-action="open-silver" aria-label="Open silver saving">
+          <div class="silver-coin">पे</div>
+          <div class="save-text silver-text">
+            <p>Introducing</p>
+            <p>SILVER</p>
+          </div>
+        </button>
+
+        <button class="save-banner savings rotator-slide action" data-action="daily-savings" aria-label="Start daily savings">
+          <div class="silver-coin pure">
+            <span>999</span>
+            <small>Pure</small>
+          </div>
+          <div class="save-text savings-text">
+            <p>Start Daily</p>
+            <p>Savings</p>
+          </div>
+        </button>
+
+        <div class="rotator-dots" id="heroRotatorDots" aria-hidden="true">
+          <span class="dot active"></span>
+          <span class="dot"></span>
+        </div>
+      </div>
+    </header>
+
+    <section class="section section-money" id="homeSection">
+      <div class="section-head">
+        <h2>Money Transfers</h2>
+        <button class="refer-pill action" data-action="refer">₹ Refer → ₹200</button>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick-item action" data-action="transfer-mobile">
+          <span class="quick-icon"><span class="material-symbols-rounded icon-glyph">call</span></span>
+          <small>To Mobile Number</small>
+        </button>
+        <button class="quick-item action" data-action="transfer-bank">
+          <span class="quick-icon"><span class="material-symbols-rounded icon-glyph">account_balance</span></span>
+          <small>To Bank &amp; Self A/c</small>
+        </button>
+        <button class="quick-item action" data-action="receive-money">
+          <span class="quick-icon"><span class="material-symbols-rounded icon-glyph">south</span></span>
+          <small>Receive Money</small>
+        </button>
+        <button class="quick-item action" data-action="check-balance">
+          <span class="quick-icon"><span class="material-symbols-rounded icon-glyph">currency_rupee</span></span>
+          <small>Check Balance</small>
+        </button>
+      </div>
+
+      <div class="chip-row">
+        <button class="soft-chip action" data-action="health-offer">💚 Health Insurance at 25%* Off</button>
+        <button class="soft-chip action" data-action="daily-savings">Start savings →</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Recharge &amp; Bills</h2>
+      <div class="tile-grid">
+        <button class="tile action" data-action="mobile-recharge"><b><span class="material-symbols-rounded icon-glyph tile-glyph">battery_charging_full</span></b><span>Mobile Recharge</span></button>
+        <button class="tile action" data-action="credit-card"><b><span class="material-symbols-rounded icon-glyph tile-glyph">credit_card</span></b><span>Credit Card Bill</span></button>
+        <button class="tile action" data-action="electricity-bill"><b><span class="material-symbols-rounded icon-glyph tile-glyph">lightbulb</span></b><span>Electricity Bill</span></button>
+        <button class="tile action" data-action="loan-repayment"><b><span class="material-symbols-rounded icon-glyph tile-glyph">account_balance_wallet</span></b><span>Loan Repayment</span></button>
+      </div>
+      <div class="more-row">
+        <button class="wide-btn action" data-action="lpg">Book an LPG cylinder</button>
+        <button class="more-btn action" data-action="more-recharge">More →</button>
+      </div>
+    </section>
+
+    <section class="section" id="loansSection">
+      <h2>Loans</h2>
+      <div class="tile-grid">
+        <button class="tile action" data-action="personal-loan"><b><span class="material-symbols-rounded icon-glyph tile-glyph">person</span></b><span>Personal Loan</span></button>
+        <button class="tile action" data-action="mutual-loan"><b><span class="material-symbols-rounded icon-glyph tile-glyph">monitoring</span></b><span>Mutual Funds Loan</span></button>
+        <button class="tile action" data-action="gold-loan"><b><span class="material-symbols-rounded icon-glyph tile-glyph">diamond</span></b><span>Gold Loan</span></button>
+        <button class="tile action" data-action="credit-score"><b><span class="material-symbols-rounded icon-glyph tile-glyph">speed</span></b><span>Credit Score</span></button>
+      </div>
+      <div class="more-row">
+        <button class="wide-btn action" data-action="mutual-loan">Get Mutual fund loans</button>
+        <button class="more-btn action" data-action="more-loans">More →</button>
+      </div>
+    </section>
+
+    <section class="section" id="goldSection">
+      <h2>Gold &amp; Silver</h2>
+      <div class="tile-grid">
+        <button class="tile action" data-action="buy-gold"><b><span class="material-symbols-rounded icon-glyph tile-glyph">token</span></b><span>Buy Gold</span></button>
+        <button class="tile action" data-action="daily-gold"><b><span class="material-symbols-rounded icon-glyph tile-glyph">savings</span></b><span>Daily Gold with ₹10</span></button>
+        <button class="tile action" data-action="buy-999-silver"><b><span class="material-symbols-rounded icon-glyph tile-glyph">currency_exchange</span></b><span>Buy 999 Silver</span></button>
+        <button class="tile action" data-action="daily-silver"><b><span class="material-symbols-rounded icon-glyph tile-glyph">water_drop</span></b><span>Daily Silver with ₹10</span></button>
+      </div>
+      <div class="more-row">
+        <button class="wide-btn action" data-action="daily-gold">Resume daily Gold savings</button>
+        <button class="more-btn action" data-action="more-gold">More →</button>
+      </div>
+    </section>
+
+    <button class="green-banner action" data-action="credit-score">
+      <p>Did you know?</p>
+      <h3>Credit score check is FREE →</h3>
+    </button>
+
+    <section class="section" id="insuranceSection">
+      <h2>Insurance</h2>
+      <div class="tile-grid">
+        <button class="tile action" data-action="bike-insurance"><b><span class="material-symbols-rounded icon-glyph tile-glyph">two_wheeler</span></b><span>Bike</span></button>
+        <button class="tile action" data-action="car-insurance"><b><span class="material-symbols-rounded icon-glyph tile-glyph">directions_car</span></b><span>Car</span></button>
+        <button class="tile action" data-action="health-insurance"><b><span class="material-symbols-rounded icon-glyph tile-glyph">medical_services</span></b><span>Health</span></button>
+        <button class="tile action" data-action="life-insurance"><b><span class="material-symbols-rounded icon-glyph tile-glyph">shield</span></b><span>Life</span></button>
+      </div>
+    </section>
+
+    <section class="section history" id="historySection">
+      <div class="section-head">
+        <h2>History</h2>
+        <button class="refer-pill action" data-action="open-history">View All</button>
+      </div>
+      <ul id="historyList"></ul>
+    </section>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-nav="home"><i class="material-symbols-rounded nav-glyph">home</i><span>Home</span></button>
+      <button class="nav-item" data-nav="search"><i class="material-symbols-rounded nav-glyph">search</i><span>Search</span></button>
+      <button class="scan-btn action" data-action="open-scanner">
+        <span class="material-symbols-rounded">qr_code_scanner</span>
+      </button>
+      <button class="nav-item" data-nav="alerts"><i class="material-symbols-rounded nav-glyph">notifications</i><span>Alerts</span></button>
+      <button class="nav-item" data-nav="history"><i class="material-symbols-rounded nav-glyph">history</i><span>History</span></button>
+    </nav>
+  </main>
+
+  <section class="pay-screen hidden" id="payScreen" aria-hidden="true">
+    <header class="pay-header">
+      <button class="back-btn action" data-action="close-pay">←</button>
+      <h2>Pay</h2>
+      <button class="circle-btn action" data-action="help">
+        <span class="material-symbols-rounded nav-glyph">help</span>
+      </button>
+    </header>
+
+    <div class="pay-body">
+      <div class="pay-user-card">
+        <div class="pay-avatar" id="payAvatar">Y</div>
+        <div class="pay-user-meta">
+          <h3 id="payeeName">YASH OJHA S/O SHIV BABU ...</h3>
+          <p id="payeeBanking">Banking name: YASH OJHA S/O SHIV BABU OJA ✅</p>
+        </div>
+
+        <div class="pay-input-wrap active">
+          <label for="payAmountInput">₹ Enter amount</label>
+          <input id="payAmountInput" type="number" min="1" placeholder="Enter amount" />
+        </div>
+
+        <div class="pay-input-wrap">
+          <label for="payMessageInput">Add a message (optional)</label>
+          <input id="payMessageInput" type="text" placeholder="Add a message (optional)" />
+        </div>
+      </div>
+    </div>
+
+    <button class="pay-bottom-btn action" id="proceedPayBtn" data-action="proceed-pay" disabled>
+      Proceed To Pay
+    </button>
+  </section>
+
+  <section class="panel hidden" id="searchPanel" aria-hidden="true">
+    <div class="panel-head">
+      <h3>Search Services</h3>
+      <button class="circle-btn action" data-action="close-panel">✕</button>
+    </div>
+    <input id="searchInput" placeholder="Search service..." />
+    <div id="searchResults" class="result-list"></div>
+  </section>
+
+  <section class="panel hidden" id="alertsPanel" aria-hidden="true">
+    <div class="panel-head">
+      <h3>Alerts</h3>
+      <button class="circle-btn action" data-action="close-panel">✕</button>
+    </div>
+    <ul id="alertsList" class="list"></ul>
+  </section>
+
+  <section class="panel hidden" id="historyPanel" aria-hidden="true">
+    <div class="panel-head">
+      <h3>Transaction History</h3>
+      <button class="circle-btn action" data-action="close-panel">✕</button>
+    </div>
+    <ul id="fullHistoryList" class="list"></ul>
+  </section>
+
+  <section class="scanner-screen hidden" id="scannerScreen" aria-hidden="true">
+    <div class="scanner-top scanner-headline">
+      <button class="back-btn action" data-action="close-scanner">←</button>
+      <div>
+        <h3>Scan any QR</h3>
+        <p>UPI QR • Bharat UPI • All Apps</p>
+      </div>
+      <button class="circle-btn action" data-action="help">
+        <span class="material-symbols-rounded nav-glyph">help</span>
+      </button>
+    </div>
+
+    <div class="camera-wrap">
+      <video id="scannerVideo" autoplay muted playsinline></video>
+      <div class="camera-fallback hidden" id="cameraFallback">
+        <strong>Camera off</strong>
+        <p>Permission allow karo ya HTTPS/localhost use karo.</p>
+      </div>
+      <div class="scan-box">
+        <div class="scan-line"></div>
+      </div>
+    </div>
+
+    <p class="scanner-status" id="scannerStatus">Camera start ho raha hai...</p>
+
+    <div class="scanner-result">
+      <small>Scanned Name</small>
+      <strong id="scannedName">-</strong>
+      <span id="scannedRaw">QR scan karo, naam yahan dikhega.</span>
+    </div>
+
+    <div class="scanner-tools">
+      <button class="tool-btn action" data-action="scan-image">
+        <span class="material-symbols-rounded">imagesmode</span>
+      </button>
+      <button class="tool-btn action" data-action="toggle-torch" id="torchBtn">
+        <span class="material-symbols-rounded">flashlight_on</span>
+      </button>
+    </div>
+    <div class="scanner-tool-labels">
+      <span>Upload QR</span>
+      <span>Torch</span>
+    </div>
+
+    <div class="scanner-actions">
+      <button class="ghost action" data-action="rescan">Rescan</button>
+      <button class="ghost action" data-action="capture-scan">Capture</button>
+      <button class="primary action" data-action="pay-scanned">Pay</button>
+      <input type="file" id="scanImageInput" accept="image/*" capture="environment" hidden />
+    </div>
+  </section>
+
+  <section class="pin-screen hidden" id="pinScreen" aria-hidden="true">
+    <header class="pay-header">
+      <button class="back-btn action" data-action="cancel-pin">←</button>
+      <h2>Enter UPI PIN</h2>
+      <span></span>
+    </header>
+    <div class="pin-body">
+      <p>Confirm payment securely</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Enter 4 or 6 digit PIN" />
+      <button class="pay-bottom-btn action" data-action="confirm-pin">Confirm Payment</button>
+    </div>
+  </section>
+
+  <section class="payment-loading hidden" id="paymentLoading" aria-hidden="true">
+    <div class="loading-ring"></div>
+    <h3>Confirming Payment...</h3>
+    <p>Please wait</p>
+  </section>
+
+  <section class="success-screen hidden" id="successScreen" aria-hidden="true">
+    <div class="success-main">
+      <div class="success-check">✓</div>
+      <h2>Payment Successful</h2>
+      <p id="successDate">05 March 2026 at 07:47 PM</p>
+      <small class="demo-notice">Demo only · no real money transferred</small>
+    </div>
+
+    <article class="success-card">
+      <div class="success-user">
+        <div class="success-avatar">
+          <span class="material-symbols-rounded">person</span>
+        </div>
+        <div class="success-user-meta">
+          <h3 id="successName">Vicky Kumar</h3>
+          <small id="successPhone">+91XXXXXXXXXX</small>
+        </div>
+      </div>
+
+      <div class="success-attachment">
+        <label for="successAttachmentInput" class="attachment-btn">Add Attachment</label>
+        <input id="successAttachmentInput" type="file" accept="image/*" hidden />
+        <div class="attachment-preview hidden" id="attachmentPreviewWrap">
+          <img id="attachmentPreview" alt="Attachment preview" />
+        </div>
+      </div>
+
+      <div class="success-money-row">
+        <p class="success-amount">₹<span id="successAmount">1</span></p>
+        <strong>Split Expense</strong>
+      </div>
+      <p class="success-ref" id="successRef">Ref TXN000000</p>
+
+      <div class="success-actions">
+        <button class="ghost action" data-action="view-details">
+          <span class="material-symbols-rounded">description</span>
+          View Details
+        </button>
+        <button class="ghost action" data-action="share-receipt">
+          <span class="material-symbols-rounded">share</span>
+          Share Receipt
+        </button>
+      </div>
+    </article>
+
+    <div class="promo-card" aria-label="Ad section">
+      <div class="promo-left">Ad Space</div>
+      <div class="promo-right">
+        <p>Special Offer</p>
+        <h4>Sale Starts Soon</h4>
+      </div>
+    </div>
+
+    <button class="done-btn action" data-action="close-success">Done</button>
+  </section>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
