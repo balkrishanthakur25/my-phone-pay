@@ -1,84 +1,44 @@
-# PayFlow Setup
+# PayFlow demo
 
-## 1) Start app
+PayFlow is a mobile-first React UPI interaction prototype. It can scan supported UPI QR codes, decode a UPI ID, and save a clearly marked demo preview. The frontend uses React and Vite; the separate payment preview API remains on Node.js.
 
-```bash
-npm start
-```
+**No bank or payment provider is connected. No money is sent. The app does not ask for or store a UPI PIN.** Demo previews have no transaction ID and are not payment receipts or proof of payment.
 
-App URL:
-
-```text
-http://localhost:4173
-```
-
-## 2) Environment (optional)
-
-Create `.env` from `.env.example`:
+## Run locally
 
 ```bash
-cp .env.example .env
+npm run dev
 ```
 
-Supported variables:
+Open `http://localhost:5173`. Browsers treat loopback localhost as a secure context for camera APIs, although the address bar can still label plain HTTP as “Not secure.” This local development URL is not a public production endpoint. Do not use a self-signed certificate to represent a public site. Camera access from another device requires a trusted certificate for a real hostname.
 
-- `HOST` (default `0.0.0.0`)
-- `PORT` (default `4173`)
+The development API remains HTTP on loopback port 4174 and is reachable by the frontend only through Vite's same-origin `/api` proxy. For phone testing, use a real domain with a certificate trusted by that device, then run:
+
+```bash
+DEV_HOST=0.0.0.0 HTTPS_CERT=/path/to/dev-cert.pem HTTPS_KEY=/path/to/dev-key.pem npm run dev
+```
+
+Open `https://<trusted-hostname>:5173` on the phone. Vite proxies `/api` to the local Node API on port 4174.
+
+For a production build, run `npm start`. This builds the React app and serves it with the API on HTTP port 4173 by default. On Render, bind the web service to `0.0.0.0` and its `PORT`; Render terminates TLS, provisions and renews its trusted certificates, and redirects HTTP to HTTPS at its edge, so leave `FORCE_HTTPS=false` there. Enable `ENABLE_HSTS=true` only after the public HTTPS domain is working. On a different trusted TLS-terminating proxy that forwards HTTP to the app without doing its own redirect, configure `PUBLIC_ORIGIN=https://your-domain.example` and `FORCE_HTTPS=true`; the app trusts `X-Forwarded-Proto` only in this explicitly configured mode. For direct Node TLS hosting, provide matching `TLS_CERT` and `TLS_KEY` files and configure the web server/load balancer to redirect its HTTP listener to HTTPS. A publicly trusted certificate and automatic renewal must be configured at the host or certificate manager for the real domain; this repository has no domain, DNS, or hosting-provider configuration to provision one.
+
+Optional environment settings are listed in `.env.example`:
+
+- `HOST` (default `127.0.0.1` for production)
+- `PORT` (default `4173` for production)
+- `API_PORT` (default `4174` for `npm run dev`)
+- `WEB_PORT` (default `5173` for `npm run dev`)
+- `DEV_HOST` (default `127.0.0.1`; use `0.0.0.0` only for network-device testing)
+- `DEV_ALLOWED_HOSTS` (optional comma-separated development hostnames, when required)
+- `HTTPS_CERT` and `HTTPS_KEY` (optional Vite certificate and private key for a trusted real hostname)
+- `TLS_CERT` and `TLS_KEY` (optional production Node-server certificate and private key)
+- `FORCE_HTTPS` (default `false`; redirects to `PUBLIC_ORIGIN` when the trusted proxy does not report HTTPS)
+- `PUBLIC_ORIGIN` (canonical HTTPS origin required when `FORCE_HTTPS=true`)
+- `ENABLE_HSTS` (default `false`; enable only after HTTPS works on the stable public domain)
 - `PAYMENT_MODE` (default `mock`)
 
-## 3) Payment API
+## Demo payment API
 
-Health check:
+`GET /api/health` reports the current mode. `POST /api/payment/pay` accepts a payee label, amount, and optional detail/message. In `mock` mode it returns `status: "simulated"`, `processed: false`, and `mode: "mock"`; it does not create a transaction ID or indicate a successful bank transfer. It never accepts a PIN.
 
-```text
-GET /api/health
-```
-
-Payment:
-
-```text
-POST /api/payment/pay
-```
-
-Payload:
-
-```json
-{
-  "party": "Test User",
-  "amount": 1,
-  "detail": "test@upi",
-  "message": "demo"
-}
-```
-
-Response:
-
-```json
-{
-  "success": true,
-  "mode": "mock",
-  "reference": "PFLxxxx",
-  "timestamp": "2026-03-06T...",
-  "receiptId": "RCPT-..."
-}
-```
-
-
-## Install on a phone
-
-The app is a Progressive Web App (PWA). For installation on a phone, deploy it to a public HTTPS origin with a valid TLS certificate; `http://localhost:4173` is only installable on the same computer and is not a phone-install URL.
-
-- **Android / Chrome:** open the HTTPS app URL, wait for it to finish loading, then tap the in-app Install button when it appears or choose **Install app** from Chrome's menu.
-- **iPhone / Safari:** open the HTTPS app URL, tap **Share**, then **Add to Home Screen**.
-
-The app is labeled as a demo; `PAYMENT_MODE=mock` does not transfer real money and never asks for or transmits a UPI PIN.
-
-
-## Deploy online with HTTPS (Render)
-
-1. Push this repository to GitHub.
-2. In Render, choose **New → Blueprint**, connect this repository, and select `render.yaml`.
-3. Review the service and deploy it. Render will provide an `https://…onrender.com` URL and manage TLS.
-4. Open that HTTPS URL on your phone and install using the Android Chrome or iPhone Safari steps above.
-
-This deployment remains a clearly labeled mock demo. It has no real payment gateway. Do not change `PAYMENT_MODE=mock` to a live mode unless a supported payment provider has been integrated and verified.
+Any non-mock `PAYMENT_MODE` returns an unavailable response until an authorized payment provider is configured. Real payments require provider credentials, an approved checkout/authentication flow, verified server-side transaction status, and webhook verification. Do not add PIN or OTP collection to this app.

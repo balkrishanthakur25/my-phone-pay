@@ -1,13 +1,61 @@
 const http = require("http");
+const https = require("https");
 const fs = require("fs");
 const path = require("path");
-const crypto = require("crypto");
 const { URL } = require("url");
 
-const HOST = process.env.HOST || "0.0.0.0";
+const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
 const PAYMENT_MODE = (process.env.PAYMENT_MODE || "mock").toLowerCase();
-const STATIC_ROOT = path.join(__dirname, "admin-panel");
+const STATIC_ROOT = path.join(__dirname, "dist");
+const TLS_CERT = process.env.TLS_CERT;
+const TLS_KEY = process.env.TLS_KEY;
+const FORCE_HTTPS = process.env.FORCE_HTTPS === "true";
+const PUBLIC_ORIGIN_VALUE = process.env.PUBLIC_ORIGIN || "";
+if (Boolean(TLS_CERT) !== Boolean(TLS_KEY)) {
+  throw new Error("Set both TLS_CERT and TLS_KEY to enable HTTPS.");
+}
+let PUBLIC_ORIGIN = "";
+if (PUBLIC_ORIGIN_VALUE) {
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(PUBLIC_ORIGIN_VALUE);
+  } catch {
+    throw new Error("PUBLIC_ORIGIN must be a valid HTTPS origin, for example https://pay.example.com.");
+  }
+  if (parsedOrigin.protocol !== "https:" || parsedOrigin.origin !== PUBLIC_ORIGIN_VALUE.replace(/\/$/, "")) {
+    throw new Error("PUBLIC_ORIGIN must contain only an HTTPS scheme and hostname, without a path.");
+  }
+  PUBLIC_ORIGIN = parsedOrigin.origin;
+}
+if (FORCE_HTTPS && !PUBLIC_ORIGIN) {
+  throw new Error("Set PUBLIC_ORIGIN to your canonical HTTPS domain when FORCE_HTTPS=true.");
+}
+const TLS_OPTIONS = TLS_CERT && TLS_KEY
+  ? { cert: fs.readFileSync(TLS_CERT), key: fs.readFileSync(TLS_KEY) }
+  : null;
+const ENABLE_HSTS = process.env.ENABLE_HSTS === "true";
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:"
+};
+
+function withSecurityHeaders(extra = {}, isSecureRequest = false) {
+  return {
+    ...SECURITY_HEADERS,
+    ...(ENABLE_HSTS && isSecureRequest ? { "Strict-Transport-Security": "max-age=31536000" } : {}),
+    ...extra
+  };
+}
+
+function requestIsHttps(req) {
+  if (TLS_OPTIONS) return true;
+  // Only enable proxy-header based HTTPS enforcement behind a trusted proxy.
+  return String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase() === "https";
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -17,7 +65,6 @@ const MIME = {
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
-  ".mp3": "audio/mpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".ico": "image/x-icon"
@@ -25,11 +72,11 @@ const MIME = {
 
 function json(res, status, payload) {
   const body = JSON.stringify(payload);
-  res.writeHead(status, {
+  res.writeHead(status, withSecurityHeaders({
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
     "Cache-Control": "no-store"
-  });
+  }, Boolean(res.secureTransport)));
   res.end(body);
 }
 
@@ -62,10 +109,6 @@ function readBody(req, max = 1_000_000) {
   });
 }
 
-function createReference() {
-  return `PFL${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 900 + 100)}`;
-}
-
 function sanitizePath(urlPath) {
   const safePath = path
     .normalize(urlPath)
@@ -91,10 +134,10 @@ function serveFile(req, res, pathname) {
           json(res, 404, { message: "Not found" });
           return;
         }
-        res.writeHead(200, {
+        res.writeHead(200, withSecurityHeaders({
           "Content-Type": MIME[".html"],
           "Content-Length": data.length
-        });
+        }, Boolean(res.secureTransport)));
         res.end(data);
       });
       return;
@@ -107,10 +150,10 @@ function serveFile(req, res, pathname) {
         json(res, 500, { message: "File read failed" });
         return;
       }
-      const headers = {
+      const headers = withSecurityHeaders({
         "Content-Type": type,
         "Content-Length": data.length
-      };
+      }, Boolean(res.secureTransport));
       if (ext === ".html") {
         headers["Cache-Control"] = "no-cache";
       } else {
@@ -123,52 +166,60 @@ function serveFile(req, res, pathname) {
 }
 
 function handlePay(body, res) {
-  const amount = Number(body.amount);
-  const party = String(body.party || "").trim();
-  const detail = String(body.detail || "").trim();
-
-  if (!party) {
-    json(res, 400, { message: "Payee missing" });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    json(res, 400, { message: "Invalid request body" });
     return;
   }
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (Object.prototype.hasOwnProperty.call(body, "pin")) {
+    json(res, 400, { message: "PIN data is not accepted by this demo" });
+    return;
+  }
+  const amount = Number(body.amount);
+  const party = String(body.party || "").trim();
+
+  if (!party || party.length > 120) {
+    json(res, 400, { message: "Payee is missing or too long" });
+    return;
+  }
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > 10_000_000 ||
+    Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6
+  ) {
     json(res, 400, { message: "Invalid amount" });
     return;
   }
   if (PAYMENT_MODE !== "mock") {
-    json(res, 501, {
-      message: "Gateway mode not configured on server",
+    json(res, 503, {
+      message: "No authorized payment provider is configured. No payment was attempted.",
       mode: PAYMENT_MODE
     });
     return;
   }
 
-  const reference = createReference();
-  const timestamp = new Date().toISOString();
-  const digest = crypto
-    .createHash("sha256")
-    .update(`${party}|${amount}|${detail}|${timestamp}`)
-    .digest("hex")
-    .slice(0, 12);
-
   json(res, 200, {
-    success: true,
+    status: "simulated",
     mode: "mock",
-    reference,
-    timestamp,
-    receiptId: `RCPT-${digest.toUpperCase()}`
+    processed: false,
+    message: "Demo only. No money was transferred.",
+    recordedAt: new Date().toISOString()
   });
 }
 
-const server = http.createServer(async (req, res) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
-  if (process.env.NODE_ENV === "production") {
-    res.setHeader("Strict-Transport-Security", "max-age=31536000");
+const requestHandler = async (req, res) => {
+  res.secureTransport = requestIsHttps(req);
+  if (FORCE_HTTPS && !requestIsHttps(req)) {
+    const location = new URL(req.url, PUBLIC_ORIGIN);
+    res.writeHead(308, withSecurityHeaders({
+      Location: `${PUBLIC_ORIGIN}${location.pathname}${location.search}`,
+      "Cache-Control": "no-store"
+    }, false));
+    res.end();
+    return;
   }
-  const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+
+  const urlObj = new URL(req.url, "http://localhost");
   const { pathname } = urlObj;
 
   if (req.method === "GET" && pathname === "/api/health") {
@@ -192,9 +243,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   serveFile(req, res, pathname);
-});
+};
+
+const server = TLS_OPTIONS
+  ? https.createServer(TLS_OPTIONS, requestHandler)
+  : http.createServer(requestHandler);
 
 server.listen(PORT, HOST, () => {
   // eslint-disable-next-line no-console
-  console.log(`PayFlow server running on http://${HOST}:${PORT} (mode=${PAYMENT_MODE})`);
+  console.log(`PayFlow server running on ${TLS_OPTIONS ? "https" : "http"}://${HOST}:${PORT} (mode=${PAYMENT_MODE})`);
 });

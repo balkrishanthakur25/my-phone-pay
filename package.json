@@ -2,9 +2,18 @@
   "name": "payflow-app",
   "version": "1.0.0",
   "private": true,
-  "description": "PayFlow frontend + payment mock backend",
+  "description": "PayFlow React frontend and payment preview backend",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "start": "npm run build && node server.js",
+    "dev": "node dev.js",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
   }
 }
