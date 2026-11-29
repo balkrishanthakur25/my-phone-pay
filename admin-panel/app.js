@@ -393,7 +393,7 @@ function formatSuccessDate(date) {
     minute: "2-digit",
     hour12: true
   });
-  return `${day} ${month} ${year} at ${time}`;
+  return `${day} ${month} ${year} at ${time}`.replace(/\b(am|pm)\b/i, (period) => period.toUpperCase());
 }
 
 function createRef() {
@@ -644,15 +644,15 @@ function getReadablePayeeName(value, fallback = "UPI Merchant") {
 
 function formatSuccessDetail(detail) {
   const text = String(detail || "").trim();
-  if (!text) return "Verified UPI";
+  if (!text) return "Recipient details unverified";
   const vpaMatch = text.match(/[a-z0-9._-]{2,}@[a-z]{2,}/i);
-  if (vpaMatch) return vpaMatch[0];
+  if (vpaMatch) return `${vpaMatch[0]} · unverified`;
   const mobileMatch = text.match(/(?:\+?91[-\s]?)?[6-9]\d{9}/);
   if (mobileMatch) {
     const digits = mobileMatch[0].replace(/\D/g, "");
-    return `+91${digits.slice(-10)}`;
+    return `+91 •••••• ${digits.slice(-4)}`;
   }
-  return text.slice(0, 28);
+  return `${text.slice(0, 22)} · unverified`;
 }
 
 function parseFromUpiText(raw) {

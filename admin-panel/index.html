@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#30006a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,27 +13,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,1,0" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261129-payment-result" />
 </head>
 <body>
   <main class="app" id="appRoot">
     <header class="hero">
-      <div class="status-bar">
-        <span class="status-time" id="statusTime">9:41</span>
-        <div class="status-right">
-          <span class="status-pill">Vo LTE</span>
-          <span class="status-pill">4G+</span>
-          <span class="status-signal" aria-hidden="true">
-            <i></i><i></i><i></i><i></i>
-          </span>
-          <span class="status-wifi" aria-hidden="true"></span>
-          <span class="status-battery" aria-hidden="true">
-            <span class="battery-fill" id="batteryFill"></span>
-          </span>
-          <span class="status-percent" id="batteryPercent">72%</span>
-        </div>
-      </div>
-
       <div class="top-tools">
         <button class="avatar-btn action" data-action="profile" aria-label="Profile">
           <span>PF</span>
@@ -313,7 +297,7 @@
   <section class="success-screen hidden" id="successScreen" aria-hidden="true">
     <div class="success-main">
       <div class="success-check">✓</div>
-      <h2>Payment Successful</h2>
+      <h2>Demo preview complete</h2>
       <p id="successDate">05 March 2026 at 07:47 PM</p>
       <small class="demo-notice">Demo only · no real money transferred</small>
     </div>
@@ -324,24 +308,15 @@
           <span class="material-symbols-rounded">person</span>
         </div>
         <div class="success-user-meta">
-          <h3 id="successName">Vicky Kumar</h3>
-          <small id="successPhone">+91XXXXXXXXXX</small>
+          <h3 id="successName">UPI recipient</h3>
+          <small id="successPhone">Recipient details unverified</small>
+          <div class="success-money-row">
+            <p class="success-amount">₹<span id="successAmount">1</span></p>
+            <strong>Split Expense</strong>
+          </div>
         </div>
       </div>
-
-      <div class="success-attachment">
-        <label for="successAttachmentInput" class="attachment-btn">Add Attachment</label>
-        <input id="successAttachmentInput" type="file" accept="image/*" hidden />
-        <div class="attachment-preview hidden" id="attachmentPreviewWrap">
-          <img id="attachmentPreview" alt="Attachment preview" />
-        </div>
-      </div>
-
-      <div class="success-money-row">
-        <p class="success-amount">₹<span id="successAmount">1</span></p>
-        <strong>Split Expense</strong>
-      </div>
-      <p class="success-ref" id="successRef">Ref TXN000000</p>
+      <p class="success-ref hidden" id="successRef" aria-hidden="true"></p>
 
       <div class="success-actions">
         <button class="ghost action" data-action="view-details">
@@ -355,20 +330,12 @@
       </div>
     </article>
 
-    <div class="promo-card" aria-label="Ad section">
-      <div class="promo-left">Ad Space</div>
-      <div class="promo-right">
-        <p>Special Offer</p>
-        <h4>Sale Starts Soon</h4>
-      </div>
-    </div>
-
     <button class="done-btn action" data-action="close-success">Done</button>
   </section>
 
   <div class="toast hidden" id="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=20261129-payment-result"></script>
 </body>
 </html>
