@@ -57,8 +57,8 @@ const els = {
   scannedRaw: document.getElementById("scannedRaw"),
   scanImageInput: document.getElementById("scanImageInput"),
   torchBtn: document.getElementById("torchBtn"),
-  pinScreen: document.getElementById("pinScreen"),
-  pinInput: document.getElementById("pinInput"),
+  demoConfirmScreen: document.getElementById("demoConfirmScreen"),
+  demoCodeInput: document.getElementById("demoCodeInput"),
   paymentLoading: document.getElementById("paymentLoading"),
   successScreen: document.getElementById("successScreen"),
   successDate: document.getElementById("successDate"),
@@ -292,7 +292,7 @@ function openPanel(id) {
   closePanels();
   closeScanner();
   closePay();
-  closePinScreen();
+  closeDemoConfirm();
   if (!id) {
     setActiveNav("home");
     return;
@@ -313,7 +313,7 @@ function setProceedEnabled() {
 function openPay(title, placeholder, prefillName = "", prefillAmount = null, prefillDetail = "") {
   closePanels();
   closeScanner();
-  closePinScreen();
+  closeDemoConfirm();
   closeSuccess();
   const cleanName = (prefillName || placeholder || "Scanned Merchant").trim();
   const avatar = cleanName.charAt(0).toUpperCase() || "U";
@@ -344,17 +344,17 @@ function closePay() {
   els.proceedPayBtn.disabled = true;
 }
 
-function openPinScreen() {
-  els.pinScreen.classList.remove("hidden");
-  els.pinScreen.setAttribute("aria-hidden", "false");
-  els.pinInput.value = "";
-  setTimeout(() => els.pinInput.focus(), 20);
+function openDemoConfirm() {
+  els.demoConfirmScreen.classList.remove("hidden");
+  els.demoConfirmScreen.setAttribute("aria-hidden", "false");
+  els.demoCodeInput.value = "";
+  setTimeout(() => els.demoCodeInput.focus(), 20);
 }
 
-function closePinScreen() {
-  els.pinScreen.classList.add("hidden");
-  els.pinScreen.setAttribute("aria-hidden", "true");
-  els.pinInput.value = "";
+function closeDemoConfirm() {
+  els.demoConfirmScreen.classList.add("hidden");
+  els.demoConfirmScreen.setAttribute("aria-hidden", "true");
+  els.demoCodeInput.value = "";
 }
 
 function showLoading() {
@@ -503,16 +503,15 @@ function startPaymentFlow(party, amount) {
     detail: state.currentPayeeDetail || ""
   };
   closePay();
-  openPinScreen();
+  openDemoConfirm();
 }
 
-async function tryBackendPayment(payment, pin) {
+async function tryBackendPayment(payment) {
   const payload = await postJson("/api/payment/pay", {
     party: payment.party,
     amount: payment.amount,
     detail: payment.detail || "",
-    message: payment.message || "",
-    pin
+    message: payment.message || ""
   });
   state.backendMode = payload.mode || "server";
   return {
@@ -521,19 +520,19 @@ async function tryBackendPayment(payment, pin) {
   };
 }
 
-async function completePaymentAfterPin(pin) {
+async function completeDemoPayment() {
   if (!state.pendingPayment || state.paymentInProgress) return;
   state.paymentInProgress = true;
   const paymentContext = { ...state.pendingPayment };
 
-  closePinScreen();
+  closeDemoConfirm();
   showLoading();
   const startedAt = performance.now();
 
   try {
     let serverData = null;
     try {
-      serverData = await tryBackendPayment(paymentContext, pin);
+      serverData = await tryBackendPayment(paymentContext);
     } catch (_serverError) {
       state.backendMode = "local";
     }
@@ -565,7 +564,7 @@ async function completePaymentAfterPin(pin) {
   } catch (_error) {
     hideLoading();
     state.paymentInProgress = false;
-    openPinScreen();
+    openDemoConfirm();
     showToast("Payment failed. Try again");
   } finally {
     state.paymentTimer = null;
@@ -1239,7 +1238,7 @@ async function requestCameraStream() {
 async function openScanner() {
   closePanels();
   closePay();
-  closePinScreen();
+  closeDemoConfirm();
   closeSuccess();
   els.scannerScreen.classList.remove("hidden");
   els.scannerScreen.setAttribute("aria-hidden", "false");
@@ -1528,17 +1527,17 @@ function smartAction(action) {
     case "close-pay":
       closePay();
       break;
-    case "cancel-pin":
-      closePinScreen();
+    case "cancel-demo":
+      closeDemoConfirm();
       resetPendingPayment(true);
       break;
-    case "confirm-pin": {
-      const pin = els.pinInput.value.trim();
-      if (!/^\d{4,6}$/.test(pin)) {
-        showToast("Valid 4/6 digit UPI PIN dalo");
+    case "confirm-demo": {
+      const demoCode = els.demoCodeInput.value.trim();
+      if (!/^\d{4,6}$/.test(demoCode)) {
+        showToast("Enter any 4–6 digit demo code");
         return;
       }
-      completePaymentAfterPin(pin);
+      completeDemoPayment();
       break;
     }
     case "close-panel":
@@ -1646,7 +1645,7 @@ window.addEventListener("click", (event) => {
     if (!panel) {
       closePanels();
       closeScanner();
-      closePinScreen();
+      closeDemoConfirm();
       resetPendingPayment(true);
       hideLoading();
       closeSuccess();
@@ -1655,7 +1654,7 @@ window.addEventListener("click", (event) => {
       return;
     }
     closeScanner();
-    closePinScreen();
+    closeDemoConfirm();
     closeSuccess();
     openPanel(panel);
   }
@@ -1693,15 +1692,15 @@ els.payAmountInput.addEventListener("input", () => {
   setProceedEnabled();
 });
 
-els.pinInput.addEventListener("input", () => {
-  els.pinInput.value = els.pinInput.value.replace(/\D/g, "").slice(0, 6);
+els.demoCodeInput.addEventListener("input", () => {
+  els.demoCodeInput.value = els.demoCodeInput.value.replace(/\D/g, "").slice(0, 6);
 });
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closePanels();
     closePay();
-    closePinScreen();
+    closeDemoConfirm();
     resetPendingPayment(true);
     closeScanner();
     hideLoading();

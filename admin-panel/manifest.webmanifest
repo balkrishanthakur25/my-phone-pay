@@ -1,24 +1,39 @@
 {
-  "name": "PayFlow",
+  "id": "./",
+  "name": "PayFlow Demo",
   "short_name": "PayFlow",
-  "start_url": "./index.html",
+  "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#07080b",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#191919",
   "theme_color": "#30006a",
-  "description": "Installable PayFlow app",
+  "description": "PayFlow demo app. Transactions run in mock mode and do not transfer real money.",
+  "categories": [
+    "finance",
+    "utilities"
+  ],
   "icons": [
     {
-      "src": "./icon-192.svg",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.svg",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

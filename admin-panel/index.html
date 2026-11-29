@@ -9,11 +9,13 @@
   <meta name="apple-mobile-web-app-title" content="PayFlow" />
   <title>PayFlow</title>
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,1,0" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261129-payment-result" />
+  <link rel="stylesheet" href="./styles.css?v=20261129-payment-result-ad" />
 </head>
 <body>
   <main class="app" id="appRoot">
@@ -275,23 +277,23 @@
     </div>
   </section>
 
-  <section class="pin-screen hidden" id="pinScreen" aria-hidden="true">
+  <section class="demo-confirm-screen hidden" id="demoConfirmScreen" aria-hidden="true">
     <header class="pay-header">
-      <button class="back-btn action" data-action="cancel-pin">←</button>
-      <h2>Enter UPI PIN</h2>
+      <button class="back-btn action" data-action="cancel-demo">←</button>
+      <h2>Demo confirmation</h2>
       <span></span>
     </header>
-    <div class="pin-body">
-      <p>Confirm payment securely</p>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Enter 4 or 6 digit PIN" />
-      <button class="pay-bottom-btn action" data-action="confirm-pin">Confirm Payment</button>
+    <div class="demo-confirm-body">
+      <p class="demo-confirm-note">Demo only · no money will be transferred. Never enter your real UPI PIN.</p>
+      <input id="demoCodeInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Demo confirmation code" placeholder="Enter any 4–6 digit demo code" />
+      <button class="pay-bottom-btn action" data-action="confirm-demo">Complete Demo</button>
     </div>
   </section>
 
   <section class="payment-loading hidden" id="paymentLoading" aria-hidden="true">
     <div class="loading-ring"></div>
-    <h3>Confirming Payment...</h3>
-    <p>Please wait</p>
+    <h3>Confirming demo...</h3>
+    <p>No bank is contacted and no money is moved.</p>
   </section>
 
   <section class="success-screen hidden" id="successScreen" aria-hidden="true">
@@ -329,6 +331,11 @@
         </button>
       </div>
     </article>
+
+    <aside class="success-ad-preview" aria-label="Sample promotional artwork">
+      <p class="success-ad-label">Sample promotion · Demo artwork</p>
+      <img src="./reference-promo-demo.jpg" alt="Sample cashback banner and skincare advertisement from the supplied reference image" />
+    </aside>
 
     <button class="done-btn action" data-action="close-success">Done</button>
   </section>

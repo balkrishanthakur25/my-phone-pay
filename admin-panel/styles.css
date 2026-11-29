@@ -723,7 +723,7 @@ input {
 }
 
 .pay-screen,
-.pin-screen {
+.demo-confirm-screen {
   position: fixed;
   inset: 0;
   z-index: 34;
@@ -848,20 +848,20 @@ input {
   background: linear-gradient(140deg, #a253ff, #6513de);
 }
 
-.pin-screen {
+.demo-confirm-screen {
   z-index: 35;
 }
 
-.pin-body {
+.demo-confirm-body {
   padding: 14px;
 }
 
-.pin-body p {
+.demo-confirm-body p {
   margin: 0 0 10px;
   color: #bcc2d6;
 }
 
-.pin-body #pinInput {
+.demo-confirm-body #demoCodeInput {
   width: 100%;
   text-align: center;
   letter-spacing: 6px;
@@ -1871,4 +1871,50 @@ input {
   .success-user-meta { min-height: 58px; }
   .success-avatar { width: 58px; height: 58px; flex-basis: 58px; }
   .success-actions { min-height: 72px; margin-top: 24px; }
+}
+
+
+/* Supplied reference promo, shown only as clearly labeled demo artwork. */
+.success-ad-preview {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 100%;
+  max-width: 680px;
+  margin: 16px auto 72px;
+  overflow: hidden;
+  border: 1px solid #454345;
+  border-radius: 14px;
+  background: #191919;
+}
+
+.success-ad-label {
+  margin: 0;
+  padding: 7px 12px;
+  background: #191919;
+  color: #d3b3f5;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.success-ad-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 420px) {
+  .success-ad-preview { margin-top: 12px; border-radius: 12px; }
+  .success-ad-label { font-size: 10px; }
+}
+
+
+.demo-confirm-note {
+  display: block;
+  margin: 8px 0 14px;
+  color: #f1c8c8;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
 }

@@ -123,7 +123,6 @@ function serveFile(req, res, pathname) {
 
 function handlePay(body, res) {
   const amount = Number(body.amount);
-  const pin = String(body.pin || "").trim();
   const party = String(body.party || "").trim();
   const detail = String(body.detail || "").trim();
 
@@ -135,11 +134,6 @@ function handlePay(body, res) {
     json(res, 400, { message: "Invalid amount" });
     return;
   }
-  if (!/^\d{4,6}$/.test(pin)) {
-    json(res, 400, { message: "Invalid PIN" });
-    return;
-  }
-
   if (PAYMENT_MODE !== "mock") {
     json(res, 501, {
       message: "Gateway mode not configured on server",
@@ -166,6 +160,13 @@ function handlePay(body, res) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  }
   const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const { pathname } = urlObj;
 

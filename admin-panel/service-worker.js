@@ -1,12 +1,14 @@
-const CACHE_NAME = "payflow-cache-v3-payment-result";
+const CACHE_NAME = "payflow-cache-v5-installable";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icon-192.svg",
-  "./icon-512.svg"
+  "./icon-192.png",
+  "./icon-512.png",
+  "./apple-touch-icon.png",
+  "./reference-promo-demo.jpg"
 ];
 
 self.addEventListener("install", (event) => {
