@@ -17,6 +17,7 @@ const MIME = {
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
+  ".mp3": "audio/mpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".ico": "image/x-icon"

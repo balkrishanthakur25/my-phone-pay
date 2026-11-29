@@ -125,9 +125,54 @@ function sleep(ms) {
 const successAudioState = {
   context: null,
   unlockPromise: null,
+  buffer: null,
+  bufferPromise: null,
   playedReferences: new Set(),
   pendingReferences: new Set()
 };
+
+function loadSuccessAudio() {
+  if (successAudioState.buffer) return Promise.resolve(successAudioState.buffer);
+  if (successAudioState.bufferPromise) return successAudioState.bufferPromise;
+  if (!successAudioState.context) return Promise.resolve(null);
+
+  successAudioState.bufferPromise = fetch("./sounds/payment-success.mp3", { cache: "force-cache" })
+    .then((response) => {
+      if (!response.ok) throw new Error(`Success audio request failed (${response.status})`);
+      return response.arrayBuffer();
+    })
+    .then((audioData) => new Promise((resolve, reject) => {
+      let settled = false;
+      const succeed = (buffer) => {
+        if (settled) return;
+        settled = true;
+        resolve(buffer);
+      };
+      const fail = (error) => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
+
+      try {
+        const decoded = successAudioState.context.decodeAudioData(audioData.slice(0), succeed, fail);
+        if (decoded && typeof decoded.then === "function") decoded.then(succeed, fail);
+      } catch (error) {
+        fail(error);
+      }
+    }))
+    .then((buffer) => {
+      successAudioState.buffer = buffer;
+      return buffer;
+    })
+    .catch((error) => {
+      successAudioState.bufferPromise = null;
+      console.warn("Could not load payment success audio", error);
+      return null;
+    });
+
+  return successAudioState.bufferPromise;
+}
 
 function unlockSuccessAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -142,6 +187,9 @@ function unlockSuccessAudio() {
     }
 
     const context = successAudioState.context;
+    if (!successAudioState.buffer && !successAudioState.bufferPromise) {
+      void loadSuccessAudio();
+    }
     if (context.state === "running") {
       return Promise.resolve(true);
     }
@@ -183,35 +231,20 @@ async function playSuccessSound(transactionReference) {
 
   successAudioState.pendingReferences.add(reference);
   try {
+    const [audioReady, buffer] = await Promise.all([
+      successAudioState.unlockPromise || unlockSuccessAudio(),
+      successAudioState.bufferPromise || loadSuccessAudio()
+    ]);
     const context = successAudioState.context;
-    let audioReady = context && context.state === "running";
-    if (!audioReady && successAudioState.unlockPromise) {
-      audioReady = await successAudioState.unlockPromise;
-    }
-    if (!audioReady || !context || context.state !== "running") {
-      console.warn("Payment was confirmed, but browser audio is still locked");
+    if (!audioReady || !context || context.state !== "running" || !buffer) {
+      console.warn("Payment was confirmed, but success audio could not be played");
       return false;
     }
 
-    const now = context.currentTime + 0.025;
-    const notes = [
-      { frequency: 880, start: now, duration: 0.28, volume: 0.11 },
-      { frequency: 1174.66, start: now + 0.105, duration: 0.36, volume: 0.085 }
-    ];
-
-    notes.forEach(({ frequency, start, duration, volume }) => {
-      const oscillator = context.createOscillator();
-      const envelope = context.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, start);
-      envelope.gain.setValueAtTime(0.0001, start);
-      envelope.gain.exponentialRampToValueAtTime(volume, start + 0.018);
-      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      oscillator.connect(envelope);
-      envelope.connect(context.destination);
-      oscillator.start(start);
-      oscillator.stop(start + duration + 0.02);
-    });
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start(context.currentTime + 0.02);
 
     successAudioState.playedReferences.add(reference);
     if (successAudioState.playedReferences.size > 100) {

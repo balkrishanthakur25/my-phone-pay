@@ -1,4 +1,4 @@
-const CACHE_NAME = "payflow-cache-v6-success-sound";
+const CACHE_NAME = "payflow-cache-v7-selected-success-audio";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,8 @@ const ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
-  "./reference-promo-demo.jpg"
+  "./reference-promo-demo.jpg",
+  "./sounds/payment-success.mp3"
 ];
 
 self.addEventListener("install", (event) => {
