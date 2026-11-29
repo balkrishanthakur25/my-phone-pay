@@ -1,4 +1,4 @@
-const CACHE_NAME = "payflow-cache-v7-selected-success-audio";
+const CACHE_NAME = "payflow-cache-v8-payment-success-heading";
 const ASSETS = [
   "./",
   "./index.html",
