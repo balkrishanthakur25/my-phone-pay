@@ -1218,16 +1218,6 @@ input {
   color: #d7f0cb;
 }
 
-.demo-notice {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 4px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  color: #f0ffef;
-  font-size: 11px;
-  line-height: 1.3;
-}
 
 .success-card {
   margin-top: 18px;
@@ -1680,20 +1670,6 @@ input {
   line-height: 1.3;
 }
 
-.demo-notice {
-  display: inline-flex;
-  justify-content: center;
-  max-width: 100%;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 999px;
-  color: #e3f5d6;
-  font-size: clamp(9px, 2.2vw, 12px);
-  font-weight: 500;
-  line-height: 1.35;
-  text-align: center;
-}
 
 .success-card {
   --success-card-pad: clamp(18px, 6.7vw, 48px);
@@ -1706,8 +1682,24 @@ input {
   padding: clamp(20px, 6.1vw, 44px) var(--success-card-pad) 0;
   border: 1px solid #3d3b3c;
   border-radius: 14px;
+  position: relative;
   background: #191919;
   box-shadow: none;
+}
+
+.success-demo-tag {
+  position: absolute;
+  top: 10px;
+  right: clamp(12px, 3vw, 22px);
+  padding: 3px 8px;
+  border: 1px solid rgba(196, 123, 255, 0.45);
+  border-radius: 999px;
+  background: #241a2c;
+  color: #d5a5ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
 }
 
 .success-user {

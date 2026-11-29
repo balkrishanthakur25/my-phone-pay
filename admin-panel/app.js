@@ -580,10 +580,10 @@ function getLatestPayment() {
 function createReceiptText(payment) {
   const when = payment.fullDate || payment.time || "Just now";
   return [
-    "Payment Receipt",
+    "DEMO Payment Receipt",
     `To: ${payment.party}`,
     `Amount: ₹${payment.amount}`,
-    `Status: ${payment.type}`,
+    "Status: DEMO — no real money transferred",
     `Reference: ${payment.ref}`,
     `Date: ${when}`
   ].join("\n");
@@ -591,7 +591,7 @@ function createReceiptText(payment) {
 
 function showPaymentDetailsToast(payment) {
   const when = payment.fullDate || payment.time || "Just now";
-  showToast(`₹${payment.amount} • ${payment.party} • ${payment.ref} • ${when}`);
+  showToast(`DEMO • ₹${payment.amount} • ${payment.party} • ${payment.ref} • ${when}`);
 }
 
 async function copyText(text) {
