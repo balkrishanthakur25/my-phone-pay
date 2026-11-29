@@ -67,26 +67,37 @@ function formatDate(date) {
 }
 
 function playDemoPaymentTone(context, soundKey, playedSounds) {
-  if (!context || context.state !== "running" || playedSounds.has(soundKey)) return;
-  playedSounds.add(soundKey);
+  if (!context || playedSounds.has(soundKey)) return;
+  const play = () => {
+    if (context.state !== "running" || playedSounds.has(soundKey)) return;
+    playedSounds.add(soundKey);
+    try {
+      const startAt = context.currentTime + 0.015;
+      [784, 1046.5].forEach((frequency, index) => {
+        const start = startAt + index * 0.12;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.25);
+      });
+    } catch (error) {
+      console.warn("Could not play demo payment sound", error);
+    }
+  };
+
   try {
-    const startAt = context.currentTime + 0.015;
-    [784, 1046.5].forEach((frequency, index) => {
-      const start = startAt + index * 0.12;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 0.25);
-    });
-  } catch {
+    if (context.state === "running") play();
+    else context.resume().then(play).catch((error) => console.warn("Could not resume demo payment sound", error));
+  } catch (error) {
     // Audio is optional; a device or browser audio failure must not interrupt the result screen.
+    console.warn("Demo payment sound is unavailable", error);
   }
 }
 
@@ -256,7 +267,22 @@ function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, 
       <div className="pay-input-wrap active"><label htmlFor="payAmountInput">₹ Enter amount</label><input id="payAmountInput" type="number" min="0.01" max="10000000" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" /></div>
       <div className="pay-input-wrap"><label htmlFor="payMessageInput">Add a message (optional)</label><input id="payMessageInput" type="text" maxLength="120" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Add a message (optional)" /></div>
     </div></div>
-    <p className="demo-pay-note">Demo only. This does not send money or use a bank account.</p><button className="pay-bottom-btn action" onClick={onSubmit} disabled={!Number(amount) || Number(amount) <= 0}>Create demo preview</button>
+    <p className="demo-pay-note">Demo only. This does not send money or use a bank account.</p><button className="pay-bottom-btn action" onClick={onSubmit} disabled={!Number(amount) || Number(amount) <= 0}>Proceed</button>
+  </section>;
+}
+
+function DemoPinScreen({ recipient, amount, onBack, onContinue }) {
+  return <section className="demo-pin-screen" aria-label="Demo UPI PIN confirmation">
+    <header className="pay-header"><button className="back-btn action" onClick={onBack} aria-label="Back to payment details">←</button><h2>Authorize payment</h2><span className="demo-pin-lock" aria-hidden="true">🔒</span></header>
+    <div className="demo-pin-content">
+      <span className="demo-pin-badge">DEMO</span>
+      <div className="demo-pin-symbol" aria-hidden="true"><Icon>account_balance</Icon></div>
+      <h2>Enter UPI PIN</h2>
+      <p>Confirm demo payment of <strong>₹{amount}</strong> to <strong>{recipient.name || "UPI recipient"}</strong>.</p>
+      <div className="demo-pin-dots" aria-hidden="true"><i /><i /><i /><i /></div>
+      <p className="demo-pin-safety">This is a demo screen. No PIN is requested, entered, sent, or stored. Continue to simulate confirmation.</p>
+    </div>
+    <button className="pay-bottom-btn action" onClick={onContinue}>Continue</button>
   </section>;
 }
 
@@ -386,7 +412,7 @@ function App() {
           paymentAudioContext.current = new AudioContextClass();
         }
         soundContext = paymentAudioContext.current;
-        if (soundContext.state === "suspended") soundContext.resume().catch(() => {});
+        if (soundContext.state === "suspended") soundContext.resume().catch((error) => console.warn("Could not resume payment audio", error));
       }
     } catch {
       soundContext = paymentAudioContext.current;
@@ -400,10 +426,8 @@ function App() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "Payment preview is unavailable");
       if (result.mode !== "mock" || result.status !== "simulated" || result.processed !== false) throw new Error("Unrecognized payment state");
-      // Start the demo-only sound after the backend confirms its simulated result,
-      // then reveal the result screen about one second later.
+      // Audio is best-effort and never delays showing the confirmed demo result.
       playDemoPaymentTone(soundContext, soundKey, playedDemoSounds.current);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
       const now = result.recordedAt ? new Date(result.recordedAt) : new Date();
       const record = {
         party: recipient.name || "UPI recipient", amount: parsedAmount,
@@ -420,6 +444,13 @@ function App() {
     } finally {
       paymentBusy.current = false;
     }
+  };
+
+  const proceedToDemoPin = () => {
+    if (paymentBusy.current) return;
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 10_000_000) { notify("Enter an amount between ₹0.01 and ₹1 crore"); return; }
+    setScreen("pin");
   };
 
   const beginManualEntry = (mode) => { setEntryMode(mode); setEntryValue(""); setScreen("entry"); };
@@ -506,8 +537,9 @@ function App() {
     <Home history={history} onAction={handleAction} activeNav={activeNav} onNav={handleNav} />
     {screen === "scanner" && <Scanner scanner={scanner} scanned={scanned} onClose={goHome} onFile={continueFromScanner} onPay={() => handleAction("pay-scanned")} onRescan={rescan} />}
     {screen === "entry" && <RecipientEntry mode={entryMode} value={entryValue} setValue={setEntryValue} onBack={goHome} onContinue={continueManualEntry} />}
-    {screen === "pay" && <PayScreen recipient={recipient} amount={amount} setAmount={setAmount} message={message} setMessage={setMessage} onBack={goHome} onSubmit={startPayment} />}
-    {screen === "loading" && <section className="payment-loading"><div className="loading-ring" /><h3>Creating demo preview…</h3><p>No bank payment is being processed.</p></section>}
+    {screen === "pay" && <PayScreen recipient={recipient} amount={amount} setAmount={setAmount} message={message} setMessage={setMessage} onBack={goHome} onSubmit={proceedToDemoPin} />}
+    {screen === "pin" && <DemoPinScreen recipient={recipient} amount={amount} onBack={() => setScreen("pay")} onContinue={startPayment} />}
+    {screen === "loading" && <section className="payment-loading" role="status" aria-live="polite"><div className="loading-ring" /><h3>Processing payment...</h3><p>Demo simulation in progress. No money will be transferred.</p></section>}
     {screen === "result" && <PaymentResult payment={payment} onDone={goHome} onDetails={() => setDetailsPayment(payment)} onShare={shareReceipt} onSplit={() => handleAction("split-expense")} />}
     {screen === "home" && panel && <section className="panel" aria-label={`${panel} panel`}>
       <div className="panel-head"><h3>{panel === "search" ? "Search Services" : panel === "alerts" ? "Alerts" : "Transaction History"}</h3><button className="circle-btn action" onClick={() => { setPanel(""); setActiveNav("home"); }}>×</button></div>

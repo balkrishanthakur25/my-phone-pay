@@ -633,7 +633,8 @@ input {
 }
 
 .pay-screen,
-.upi-entry-screen {
+.upi-entry-screen,
+.demo-pin-screen {
   position: fixed;
   inset: 0;
   z-index: 34;
@@ -1292,6 +1293,34 @@ input {
   color: #f3f5ff;
   min-height: calc(var(--app-vh, 1vh) * 100);
 }
+
+.demo-pin-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--app-vh, 1vh) * 100);
+  min-height: 0;
+  overflow: auto;
+  background: #f5f6fa;
+  color: #171923;
+}
+
+.demo-pin-screen .pay-header { background: #fff; border-bottom: 1px solid #e7e8ed; }
+.demo-pin-screen .pay-header h2 { color: #1a1b23; font-size: 17px; }
+.demo-pin-lock { color: #555b69; font-size: 18px; }
+.demo-pin-content { width: min(100% - 36px, 420px); margin: 30px auto; text-align: center; }
+.demo-pin-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 13px; background: #fff0d7; color: #915100; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.demo-pin-symbol { display: grid; place-items: center; width: 60px; height: 60px; margin: 27px auto 14px; border-radius: 50%; background: #eee5fa; color: #6325a4; }
+.demo-pin-symbol .material-symbols-rounded { font-size: 30px; }
+.demo-pin-content h2 { margin: 0; font-size: 22px; }
+.demo-pin-content > p { color: #5e6270; line-height: 1.55; }
+.demo-pin-content > p strong { color: #272936; }
+.demo-pin-dots { display: flex; justify-content: center; gap: 18px; margin: 30px 0 25px; }
+.demo-pin-dots i { display: block; width: 13px; height: 13px; border: 2px solid #777b87; border-radius: 50%; }
+.demo-pin-safety { padding: 13px 14px; border: 1px solid #ead8ba; border-radius: 10px; background: #fff9ee; font-size: 12px; }
+.demo-pin-screen .pay-bottom-btn { margin-top: auto; background: linear-gradient(140deg, #a253ff, #6513de); }
 
 .upi-entry-body {
   display: grid;
