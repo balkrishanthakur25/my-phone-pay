@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useQrScanner from "./useQrScanner.js";
+import successPromotions from "../reference-promo-demo.jpg";
 
 const STORAGE_KEY = "pay_demo_state_v1";
 const SERVICES = [
@@ -299,12 +300,13 @@ function PaymentResult({ payment, onDone, onDetails, onShare, onSplit }) {
     ? (payment.maskedMobile || payment.detail || "Recipient verified")
     : (payment.detail ? `${payment.detail} · unverified` : "Recipient details · not verified");
   return <section className="success-screen" aria-label={verified ? "Verified payment result" : "Demo payment result"}>
-    <div className="success-main"><div className="success-check" aria-label={verified ? "Payment verified successful" : "Demo preview complete"}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m13 25 8 8L36 16" /></svg></div><h2>{verified ? "Payment Successful" : "Demo preview complete"}</h2><p>{payment.fullDate}</p></div>
+    <div className="success-main"><div className="success-check" aria-label={verified ? "Payment verified successful" : "Demo payment simulation successful"}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m13 25 8 8L36 16" /></svg></div><h2>Payment Successful</h2><p>{payment.fullDate}</p></div>
     <article className="success-card"><div className="success-recipient-row"><div className="success-avatar">{profileImage ? <img src={profileImage} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : <Icon>person</Icon>}</div><div className="success-recipient-content"><div className="success-user-meta"><h3>{payment.party}</h3><small>{receiverLabel}</small></div>
       <div className="success-money-row"><p className="success-amount">₹{payment.amount}</p><button className="split-expense action" onClick={onSplit}>Split Expense</button></div></div></div>
       <div className="success-actions"><button className="ghost action" onClick={onDetails}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4.25 4.3v12.2H7z"/><path d="M14 3.75v4.5h4.25M10 12h5M10 15.5h5"/></svg>View Details</button><button className="ghost action" onClick={onShare}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.5M8.3 13.2l7.4 4.5"/></svg>Share Receipt</button></div>
-      {!verified && <span className="success-demo-tag">DEMO · NOT PAID</span>}
+      {!verified && <span className="success-demo-tag">DEMO</span>}
     </article>
+    {!verified && <img className="success-promotions" src={successPromotions} alt="Cashback reward banner and Minimalist skincare advertisement" />}
     <button className="done-btn action" onClick={onDone}>Done</button>
   </section>;
 }

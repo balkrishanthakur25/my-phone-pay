@@ -2232,6 +2232,17 @@ input {
   line-height: 1;
 }
 
+.success-promotions {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  align-self: center;
+  margin: clamp(18px, 4.3vw, 32px) auto 24px;
+  border-radius: 16px;
+}
+
 .done-btn {
   position: fixed;
   z-index: 40;
