@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useQrScanner from "./useQrScanner.js";
 import successPromotions from "../reference-promo-demo.jpg";
+import successSoundUrl from "../sounds/payment-success.mp3";
 
 const STORAGE_KEY = "pay_demo_state_v1";
 const SERVICES = [
@@ -47,9 +48,10 @@ function readHistory() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     return Array.isArray(saved.history) ? saved.history.map((item) => ({
-      party: String(item.party || "UPI recipient"),
+      party: String(item.party && item.party !== "UPI recipient" ? item.party : (item.source === "qr" ? "Name not included in QR" : "Recipient name unavailable")),
       amount: Number(item.amount) || 0,
       detail: String(item.detail || ""),
+      source: String(item.source || ""),
       time: String(item.time || ""),
       fullDate: String(item.fullDate || ""),
       type: "Demo preview · not paid",
@@ -67,38 +69,71 @@ function formatDate(date) {
   }).format(date).replace(",", " at").replace(/\b(am|pm)\b/i, (period) => period.toUpperCase());
 }
 
-function playDemoPaymentTone(context, soundKey, playedSounds) {
-  if (!context || playedSounds.has(soundKey)) return;
-  const play = () => {
-    if (context.state !== "running" || playedSounds.has(soundKey)) return;
-    playedSounds.add(soundKey);
-    try {
-      const startAt = context.currentTime + 0.015;
-      [784, 1046.5].forEach((frequency, index) => {
-        const start = startAt + index * 0.12;
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(frequency, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start(start);
-        oscillator.stop(start + 0.25);
-      });
-    } catch (error) {
-      console.warn("Could not play demo payment sound", error);
-    }
-  };
+let successAudioBytesPromise;
+const successAudioBuffers = new WeakMap();
 
+function preloadSuccessAudio() {
+  if (!successAudioBytesPromise) {
+    successAudioBytesPromise = fetch(successSoundUrl, { cache: "force-cache" })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Success audio request failed (${response.status})`);
+        return response.arrayBuffer();
+      })
+      .catch((error) => {
+        successAudioBytesPromise = null;
+        console.warn("Could not preload supplied payment success sound", error);
+        return null;
+      });
+  }
+  return successAudioBytesPromise;
+}
+
+function loadSuccessAudioBuffer(context) {
+  if (!context) return Promise.resolve(null);
+  if (successAudioBuffers.has(context)) return successAudioBuffers.get(context);
+  const bufferPromise = preloadSuccessAudio().then(async (audioBytes) => {
+    if (!audioBytes) return null;
+    try {
+      return await context.decodeAudioData(audioBytes.slice(0));
+    } catch (error) {
+      console.warn("Could not decode supplied payment success sound", error);
+      return null;
+    }
+  });
+  successAudioBuffers.set(context, bufferPromise);
+  return bufferPromise;
+}
+
+function waitForSuccessAudio(bufferPromise) {
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => resolve(null), 1200);
+    bufferPromise.then((buffer) => {
+      clearTimeout(timeout);
+      resolve(buffer);
+    }, () => {
+      clearTimeout(timeout);
+      resolve(null);
+    });
+  });
+}
+
+async function playSuccessSound(context, soundKey, playedSounds, unlockPromise, bufferPromise) {
+  if (!context || playedSounds.has(soundKey)) return false;
   try {
-    if (context.state === "running") play();
-    else context.resume().then(play).catch((error) => console.warn("Could not resume demo payment sound", error));
+    const buffer = await waitForSuccessAudio(bufferPromise);
+    if (!buffer) return false;
+    if (unlockPromise) await unlockPromise;
+    if (context.state !== "running") await context.resume();
+    if (context.state !== "running" || playedSounds.has(soundKey)) return false;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start(context.currentTime + 0.015);
+    playedSounds.add(soundKey);
+    return true;
   } catch (error) {
-    // Audio is optional; a device or browser audio failure must not interrupt the result screen.
-    console.warn("Demo payment sound is unavailable", error);
+    console.warn("Could not play supplied payment success sound", error);
+    return false;
   }
 }
 
@@ -140,10 +175,10 @@ function createReceiptImage(payment, receiptText, verified) {
     context.fillText("RECIPIENT", 92, 400);
     context.fillStyle = "#17181d";
     context.font = "700 34px Arial, sans-serif";
-    context.fillText(String(payment.party || "UPI recipient").slice(0, 34), 92, 452);
+    context.fillText(String(payment.party || (payment.source === "qr" ? "Name not included in QR" : "Recipient name unavailable")).slice(0, 34), 92, 452);
     context.fillStyle = "#626570";
     context.font = "24px Arial, sans-serif";
-    context.fillText(String(payment.detail || "UPI details unavailable · unverified").slice(0, 48), 92, 498);
+    context.fillText(String(payment.detail || "Recipient details unavailable · unverified").slice(0, 48), 92, 498);
 
     context.strokeStyle = "#e3e4e8";
     context.lineWidth = 2;
@@ -248,7 +283,7 @@ function Scanner({ scanner, scanned, onClose, onFile, onPay, onRescan }) {
       <div className="scanner-top scanner-headline"><button className="back-btn action" onClick={onClose} aria-label="Close scanner">←</button><div><h3>Scan any QR</h3><p>Use camera or choose a saved QR image</p></div><button className="circle-btn action" onClick={scanner.showHelp} aria-label="Scanner help"><Icon>help</Icon></button></div>
       <div className="camera-wrap"><video id="scannerVideo" ref={scanner.videoRef} autoPlay muted playsInline aria-label="Live QR scanner camera preview" /><div className="scan-box" aria-hidden="true"><i className="scan-corner top-left" /><i className="scan-corner top-right" /><i className="scan-corner bottom-left" /><i className="scan-corner bottom-right" /></div></div>
       <p className="scanner-status">{scanner.status}</p>
-      {scanned && <div className="scanner-result"><small>QR name · unverified</small><strong>{scanned.name}</strong><span>{scanned.detail}</span>{scanned.amount && <span>QR amount: ₹{scanned.amount}</span>}</div>}
+      {scanned && <div className="scanner-result"><small>{scanned.name ? "QR name · unverified" : "Name not included in QR"}</small>{scanned.name && <strong>{scanned.name}</strong>}<span>{scanned.detail}</span>{scanned.amount && <span>QR amount: ₹{scanned.amount}</span>}</div>}
       <div className="scanner-tools">
         <button type="button" className="tool-btn action" onClick={() => uploadRef.current?.click()} aria-label="Choose a QR image from gallery"><Icon>imagesmode</Icon></button>
         <button className={`tool-btn action ${scanner.torchOn ? "active" : ""}`} onClick={scanner.toggleTorch} aria-label="Toggle torch"><Icon>{scanner.torchOn ? "flashlight_off" : "flashlight_on"}</Icon></button>
@@ -262,9 +297,10 @@ function Scanner({ scanner, scanned, onClose, onFile, onPay, onRescan }) {
 }
 
 function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, onSubmit }) {
+  const recipientName = recipient.name || (recipient.source === "qr" ? "Name not included in QR" : "Recipient name unavailable");
   return <section className="pay-screen" aria-label="Enter payment amount">
     <header className="pay-header"><button className="back-btn action" onClick={onBack}>←</button><h2>Pay</h2><button className="circle-btn action" aria-label="Help"><Icon>help</Icon></button></header>
-    <div className="pay-body"><div className="pay-user-card"><div className="pay-avatar">{recipient.name?.[0]?.toUpperCase() || "?"}</div><div className="pay-user-meta"><h3>{recipient.name || "UPI recipient"}</h3><p>Name from QR or entry · not verified</p><small className="payee-detail">{recipient.detail}</small></div>
+    <div className="pay-body"><div className="pay-user-card"><div className="pay-avatar">{recipient.name?.[0]?.toUpperCase() || "?"}</div><div className="pay-user-meta"><h3>{recipientName}</h3><p>Name from QR or entry · not verified</p><small className="payee-detail">{recipient.detail}</small></div>
       <div className="pay-input-wrap active"><label htmlFor="payAmountInput">₹ Enter amount</label><input id="payAmountInput" type="number" min="0.01" max="10000000" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" /></div>
       <div className="pay-input-wrap"><label htmlFor="payMessageInput">Add a message (optional)</label><input id="payMessageInput" type="text" maxLength="120" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Add a message (optional)" /></div>
     </div></div>
@@ -273,17 +309,31 @@ function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, 
 }
 
 function DemoPinScreen({ recipient, amount, onBack, onContinue }) {
+  const recipientName = recipient.name || (recipient.source === "qr" ? "Name not included in QR" : "Recipient name unavailable");
+  const keypadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "×", "0", "✓"];
   return <section className="demo-pin-screen" aria-label="Demo UPI PIN confirmation">
-    <header className="pay-header"><button className="back-btn action" onClick={onBack} aria-label="Back to payment details">←</button><h2>Authorize payment</h2><span className="demo-pin-lock" aria-hidden="true">🔒</span></header>
+    <header className="pay-header"><button className="back-btn action" onClick={onBack} aria-label="Back to payment details">←</button><h2>UPI authorization</h2><span className="demo-pin-lock" aria-hidden="true">DEMO</span></header>
     <div className="demo-pin-content">
       <span className="demo-pin-badge">DEMO</span>
       <div className="demo-pin-symbol" aria-hidden="true"><Icon>account_balance</Icon></div>
-      <h2>Enter UPI PIN</h2>
-      <p>Confirm demo payment of <strong>₹{amount}</strong> to <strong>{recipient.name || "UPI recipient"}</strong>.</p>
-      <div className="demo-pin-dots" aria-hidden="true"><i /><i /><i /><i /></div>
-      <p className="demo-pin-safety">This is a demo screen. No PIN is requested, entered, sent, or stored. Continue to simulate confirmation.</p>
+      <h2>Enter 6-digit UPI PIN</h2>
+      <p>Demo authorization for <strong>₹{amount}</strong> to <strong>{recipientName}</strong>.</p>
+      <div className="demo-pin-dots" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div>
+      <p className="demo-pin-safety">DEMO only · This screen does not accept or store a PIN. Tap Continue to simulate authorization.</p>
+      <div className="demo-pin-keypad" aria-hidden="true">{keypadKeys.map((key, index) => <span className={index === 9 || index === 11 ? "demo-pin-key-action" : ""} key={`${key}-${index}`}>{key}</span>)}</div>
     </div>
     <button className="pay-bottom-btn action" onClick={onContinue}>Continue</button>
+  </section>;
+}
+
+function PaymentFailure({ message, onRetry, onBack }) {
+  return <section className="payment-failure" role="alert">
+    <div className="failure-icon" aria-hidden="true">!</div>
+    <span className="demo-pin-badge">DEMO</span>
+    <h2>Payment not confirmed</h2>
+    <p>{message || "The demo service could not confirm this payment."}</p>
+    <p className="failure-note">No payment was completed. You can retry when the service is available.</p>
+    <div className="failure-actions"><button className="ghost action" onClick={onBack}>Back</button><button className="primary action" onClick={onRetry}>Try again</button></div>
   </section>;
 }
 
@@ -295,13 +345,14 @@ function RecipientEntry({ mode, value, setValue, onBack, onContinue }) {
 function PaymentResult({ payment, onDone, onDetails, onShare, onSplit }) {
   if (!payment) return null;
   const verified = payment.verified === true;
+  const recipientName = payment.party || (payment.source === "qr" ? "Name not included in QR" : "Recipient name unavailable");
   const profileImage = verified && typeof payment.profileImage === "string" ? payment.profileImage : "";
   const receiverLabel = verified
     ? (payment.maskedMobile || payment.detail || "Recipient verified")
-    : (payment.detail ? `${payment.detail} · unverified` : "Recipient details · not verified");
+    : (payment.detail ? `${payment.source === "qr" ? "UPI ID · " : ""}${payment.detail} · unverified` : "Recipient details · not available");
   return <section className="success-screen" aria-label={verified ? "Verified payment result" : "Demo payment result"}>
     <div className="success-main"><div className="success-check" aria-label={verified ? "Payment verified successful" : "Demo payment simulation successful"}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m13 25 8 8L36 16" /></svg></div><h2>Payment Successful</h2><p>{payment.fullDate}</p></div>
-    <article className="success-card"><div className="success-recipient-row"><div className="success-avatar">{profileImage ? <img src={profileImage} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : <Icon>person</Icon>}</div><div className="success-recipient-content"><div className="success-user-meta"><h3>{payment.party}</h3><small>{receiverLabel}</small></div>
+    <article className="success-card"><div className="success-recipient-row"><div className="success-avatar">{profileImage ? <img src={profileImage} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : <Icon>person</Icon>}</div><div className="success-recipient-content"><div className="success-user-meta"><h3>{recipientName}</h3><small>{receiverLabel}</small></div>
       <div className="success-money-row"><p className="success-amount">₹{payment.amount}</p><button className="split-expense action" onClick={onSplit}>Split Expense</button></div></div></div>
       <div className="success-actions"><button className="ghost action" onClick={onDetails}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4.25 4.3v12.2H7z"/><path d="M14 3.75v4.5h4.25M10 12h5M10 15.5h5"/></svg>View Details</button><button className="ghost action" onClick={onShare}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.5M8.3 13.2l7.4 4.5"/></svg>Share Receipt</button></div>
       {!verified && <span className="success-demo-tag">DEMO</span>}
@@ -316,10 +367,11 @@ function DetailsDialog({ payment, onClose }) {
   const verified = payment.verified === true;
   const lines = [
     ["Status", verified ? "Verified by payment provider" : "Not processed · Demo"],
-    ["Recipient", payment.party || "Not provided"],
-    ["UPI ID", payment.detail || "Not available · unverified"],
+    ["Recipient", payment.party || (payment.source === "qr" ? "Name not included in QR" : "Recipient name unavailable")],
+    [payment.source === "qr" ? "UPI ID" : "Recipient detail", payment.detail || "Not available · unverified"],
     ["Amount", `₹${payment.amount}`],
     [verified ? "Date and time" : "Preview time", payment.fullDate || "Not available"],
+    ...(!verified && payment.previewId ? [["Demo reference", payment.previewId]] : []),
     ["Payment method", payment.method || "None · no payment processed"],
     ["Transaction ID", verified ? (payment.transactionId || "Not provided by provider") : "None · no payment processed"],
     ["UPI reference", verified ? (payment.upiReference || "Not provided by provider") : "None · no payment processed"],
@@ -341,6 +393,7 @@ function App() {
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
   const [payment, setPayment] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
   const [detailsPayment, setDetailsPayment] = useState(null);
   const [toast, setToast] = useState("");
   const [query, setQuery] = useState("");
@@ -367,6 +420,7 @@ function App() {
   }, [history]);
 
   useEffect(() => {
+    void preloadSuccessAudio();
     const onInstall = (event) => { event.preventDefault(); setInstallPrompt(event); document.getElementById("installBtn")?.classList.remove("hidden"); };
     window.addEventListener("beforeinstallprompt", onInstall);
     if ("serviceWorker" in navigator && import.meta.env.PROD) {
@@ -396,6 +450,8 @@ function App() {
     setRecipient(payee);
     setAmount(presetAmount ? String(presetAmount) : "");
     setMessage("");
+    setPaymentError("");
+    setPayment(null);
     setPanel("");
     setScreen("pay");
   };
@@ -407,6 +463,8 @@ function App() {
     paymentBusy.current = true;
     const soundKey = `demo-preview-${++demoSoundSequence.current}`;
     let soundContext = null;
+    let audioUnlockPromise = null;
+    let audioBufferPromise = Promise.resolve(null);
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
@@ -414,7 +472,9 @@ function App() {
           paymentAudioContext.current = new AudioContextClass();
         }
         soundContext = paymentAudioContext.current;
-        if (soundContext.state === "suspended") soundContext.resume().catch((error) => console.warn("Could not resume payment audio", error));
+        audioUnlockPromise = soundContext.state === "suspended" ? soundContext.resume() : Promise.resolve();
+        audioUnlockPromise.catch((error) => console.warn("Could not unlock supplied payment audio", error));
+        audioBufferPromise = loadSuccessAudioBuffer(soundContext);
       }
     } catch {
       soundContext = paymentAudioContext.current;
@@ -423,17 +483,26 @@ function App() {
     try {
       const response = await fetch("/api/payment/pay", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ party: recipient.name, amount: parsedAmount, detail: recipient.detail, message })
+        body: JSON.stringify({ party: recipient.name, amount: parsedAmount, detail: recipient.detail, source: recipient.source, message })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "Payment preview is unavailable");
       if (result.mode !== "mock" || result.status !== "simulated" || result.processed !== false) throw new Error("Unrecognized payment state");
-      // Audio is best-effort and never delays showing the confirmed demo result.
-      playDemoPaymentTone(soundContext, soundKey, playedDemoSounds.current);
-      const now = result.recordedAt ? new Date(result.recordedAt) : new Date();
+      const confirmed = result.payment;
+      if (!confirmed || typeof confirmed.party !== "string" || Number(confirmed.amount) !== parsedAmount || typeof confirmed.recordedAt !== "string" || !confirmed.previewId || confirmed.party !== (recipient.name || "") || confirmed.detail !== (recipient.detail || "")) {
+        throw new Error("The demo service did not return complete confirmation details");
+      }
+      const now = new Date(confirmed.recordedAt);
+      if (!Number.isFinite(now.getTime())) throw new Error("The demo service returned an invalid confirmation time");
+      const audioDidPlay = await playSuccessSound(soundContext, soundKey, playedDemoSounds.current, audioUnlockPromise, audioBufferPromise);
+      if (audioDidPlay) await new Promise((resolve) => setTimeout(resolve, 1000));
       const record = {
-        party: recipient.name || "UPI recipient", amount: parsedAmount,
-        detail: recipient.detail || "", time: `Today ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
+        previewId: confirmed.previewId || "",
+        party: confirmed.party,
+        amount: Number(confirmed.amount),
+        detail: confirmed.detail || "",
+        source: confirmed.source || "",
+        time: `Today ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
         fullDate: formatDate(now), type: "Demo preview · not paid", verified: false
       };
       setHistory((current) => [record, ...current].slice(0, 80));
@@ -441,11 +510,16 @@ function App() {
       setPayment(record);
       setScreen("result");
     } catch (error) {
-      setScreen("pay");
-      notify(error.message || "Demo service unavailable. No payment was processed.");
+      setPaymentError(error.message || "Demo service unavailable. No payment was processed.");
+      setScreen("failure");
     } finally {
       paymentBusy.current = false;
     }
+  };
+
+  const retryPayment = () => {
+    setPaymentError("");
+    void startPayment();
   };
 
   const proceedToDemoPin = () => {
@@ -461,10 +535,10 @@ function App() {
     if (entryMode === "mobile") {
       const digits = value.replace(/\D/g, "");
       if (!/^[6-9]\d{9}$/.test(digits)) { notify("Enter a valid 10-digit Indian mobile number"); return; }
-      openPayment({ name: "Mobile number · unverified", detail: `+91 •••••• ${digits.slice(-4)}` });
+      openPayment({ name: "Mobile number · unverified", detail: `+91 •••••• ${digits.slice(-4)}`, source: "mobile" });
     } else {
       if (!/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/i.test(value)) { notify("Enter a valid UPI ID"); return; }
-      openPayment({ name: "UPI recipient", detail: value });
+      openPayment({ name: "", detail: value, source: "manual" });
     }
   };
 
@@ -495,7 +569,9 @@ function App() {
   const shareReceipt = async () => {
     if (!payment) return;
     const verified = payment.verified === true;
-    const text = [verified ? "PAYFLOW PAYMENT RECEIPT" : "PAYFLOW DEMO PREVIEW — NOT A PAYMENT OR PROOF OF PAYMENT", `To: ${payment.party}`, `UPI ID: ${payment.detail || "Not available · unverified"}`, `Amount: ₹${payment.amount}`, `Status: ${verified ? "Verified by payment provider" : "Not processed · demo"}`, `Date: ${payment.fullDate}`, `Transaction ID: ${verified ? (payment.transactionId || "Not provided by provider") : "None · no payment processed"}`, `UPI reference: ${verified ? (payment.upiReference || "Not provided by provider") : "None · no payment processed"}`].join("\n");
+    const displayName = payment.party || (payment.source === "qr" ? "Name not included in QR" : "Recipient name unavailable");
+    const detailLabel = payment.source === "qr" ? "UPI ID" : "Recipient detail";
+    const text = [verified ? "PAYFLOW PAYMENT RECEIPT" : "PAYFLOW DEMO PREVIEW — NOT A PAYMENT OR PROOF OF PAYMENT", `To: ${displayName}`, `${detailLabel}: ${payment.detail || "Not available · unverified"}`, `Amount: ₹${payment.amount}`, `Status: ${verified ? "Verified by payment provider" : "Not processed · demo"}`, `Date: ${payment.fullDate}`, `Transaction ID: ${verified ? (payment.transactionId || "Not provided by provider") : "None · no payment processed"}`, `UPI reference: ${verified ? (payment.upiReference || "Not provided by provider") : "None · no payment processed"}`].join("\n");
 
     const receiptFile = createReceiptImage(payment, text, verified);
     if (navigator.share) {
@@ -528,6 +604,7 @@ function App() {
   };
 
   const continueFromScanner = async (value) => {
+    setScanned(null);
     if (!value) { notify("Pehle valid UPI QR scan karein"); return; }
     setScanned(value);
   };
@@ -542,6 +619,7 @@ function App() {
     {screen === "pay" && <PayScreen recipient={recipient} amount={amount} setAmount={setAmount} message={message} setMessage={setMessage} onBack={goHome} onSubmit={proceedToDemoPin} />}
     {screen === "pin" && <DemoPinScreen recipient={recipient} amount={amount} onBack={() => setScreen("pay")} onContinue={startPayment} />}
     {screen === "loading" && <section className="payment-loading" role="status" aria-live="polite"><div className="loading-ring" /><h3>Processing payment...</h3><p>Demo simulation in progress. No money will be transferred.</p></section>}
+    {screen === "failure" && <PaymentFailure message={paymentError} onRetry={retryPayment} onBack={() => setScreen("pay")} />}
     {screen === "result" && <PaymentResult payment={payment} onDone={goHome} onDetails={() => setDetailsPayment(payment)} onShare={shareReceipt} onSplit={() => handleAction("split-expense")} />}
     {screen === "home" && panel && <section className="panel" aria-label={`${panel} panel`}>
       <div className="panel-head"><h3>{panel === "search" ? "Search Services" : panel === "alerts" ? "Alerts" : "Transaction History"}</h3><button className="circle-btn action" onClick={() => { setPanel(""); setActiveNav("home"); }}>×</button></div>

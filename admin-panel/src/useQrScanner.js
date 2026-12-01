@@ -36,7 +36,11 @@ export function parseUpiQr(raw) {
   const value = String(raw || "").trim();
   let uriValue = value;
   if (value.startsWith("intent://")) {
-    try { uriValue = decodeURIComponent(value.match(/S\.browser_fallback_url=([^;]+)/i)?.[1] || value); }
+    try {
+      const fallback = value.match(/S\.browser_fallback_url=([^;]+)/i)?.[1];
+      if (fallback) uriValue = decodeURIComponent(fallback);
+      else uriValue = value.slice("intent://".length).split(/#Intent;/i)[0].replace(/^/, "upi://");
+    }
     catch { uriValue = value; }
   }
 
@@ -46,10 +50,11 @@ export function parseUpiQr(raw) {
     if (!validVpa(vpa)) return null;
     const amount = Number(params.get("am"));
     return {
-      name: (params.get("pn") || "UPI recipient").trim().slice(0, 120),
+      name: (params.get("pn") || "").trim().slice(0, 120),
       detail: vpa,
       amount: Number.isFinite(amount) && amount > 0 ? amount : null,
       raw: value,
+      source: "qr",
       verified: false
     };
   }
@@ -67,10 +72,11 @@ export function parseUpiQr(raw) {
       if (vpa) {
         const amount = Number(emv["54"]);
         return {
-          name: (emv["59"] || "UPI recipient").trim().slice(0, 120),
+          name: (emv["59"] || "").trim().slice(0, 120),
           detail: vpa,
           amount: Number.isFinite(amount) && amount > 0 ? amount : null,
           raw: value,
+          source: "qr",
           verified: false
         };
       }
@@ -79,7 +85,7 @@ export function parseUpiQr(raw) {
 
   const directVpa = value.match(/[a-z0-9._-]{2,}@[a-z0-9.-]{2,}/i)?.[0];
   if (validVpa(directVpa)) {
-    return { name: "UPI recipient", detail: directVpa, amount: null, raw: value, verified: false };
+    return { name: "", detail: directVpa, amount: null, raw: value, source: "qr", verified: false };
   }
   return null;
 }

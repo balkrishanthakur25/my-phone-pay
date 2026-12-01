@@ -2,6 +2,7 @@ const http = require("http");
 const https = require("https");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { URL } = require("url");
 
 const HOST = process.env.HOST || "127.0.0.1";
@@ -66,6 +67,7 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
+  ".mp3": "audio/mpeg",
   ".png": "image/png",
   ".ico": "image/x-icon"
 };
@@ -176,9 +178,11 @@ function handlePay(body, res) {
   }
   const amount = Number(body.amount);
   const party = String(body.party || "").trim();
+  const detail = typeof body.detail === "string" ? body.detail.trim().slice(0, 160) : "";
+  const source = ["qr", "mobile", "manual"].includes(body.source) ? body.source : "";
 
-  if (!party || party.length > 120) {
-    json(res, 400, { message: "Payee is missing or too long" });
+  if ((!party && !detail) || party.length > 120) {
+    json(res, 400, { message: "Recipient details are missing or too long" });
     return;
   }
   if (
@@ -198,12 +202,23 @@ function handlePay(body, res) {
     return;
   }
 
+  const recordedAt = new Date().toISOString();
+  const payment = {
+    previewId: crypto.randomUUID(),
+    party,
+    detail,
+    source,
+    amount,
+    recordedAt
+  };
+
   json(res, 200, {
     status: "simulated",
     mode: "mock",
     processed: false,
     message: "Demo only. No money was transferred.",
-    recordedAt: new Date().toISOString()
+    recordedAt,
+    payment
   });
 }
 
