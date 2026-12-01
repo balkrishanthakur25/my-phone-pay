@@ -309,8 +309,12 @@ function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, 
 }
 
 function DemoPinScreen({ recipient, amount, onBack, onContinue }) {
+  const [demoDigitCount, setDemoDigitCount] = useState(0);
   const recipientName = recipient.name || (recipient.source === "qr" ? "Name not included in QR" : "Recipient name unavailable");
   const keypadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "×", "0", "✓"];
+  const addDemoDigit = () => setDemoDigitCount((count) => Math.min(6, count + 1));
+  const removeDemoDigit = () => setDemoDigitCount((count) => Math.max(0, count - 1));
+  const continueDemo = () => { if (demoDigitCount === 6) onContinue(); };
   return <section className="demo-pin-screen" aria-label="Demo UPI PIN confirmation">
     <header className="pay-header"><button className="back-btn action" onClick={onBack} aria-label="Back to payment details">←</button><h2>UPI authorization</h2><span className="demo-pin-lock" aria-hidden="true">DEMO</span></header>
     <div className="demo-pin-content">
@@ -318,11 +322,17 @@ function DemoPinScreen({ recipient, amount, onBack, onContinue }) {
       <div className="demo-pin-symbol" aria-hidden="true"><Icon>account_balance</Icon></div>
       <h2>Enter 6-digit UPI PIN</h2>
       <p>Demo authorization for <strong>₹{amount}</strong> to <strong>{recipientName}</strong>.</p>
-      <div className="demo-pin-dots" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div>
-      <p className="demo-pin-safety">DEMO only · This screen does not accept or store a PIN. Tap Continue to simulate authorization.</p>
-      <div className="demo-pin-keypad" aria-hidden="true">{keypadKeys.map((key, index) => <span className={index === 9 || index === 11 ? "demo-pin-key-action" : ""} key={`${key}-${index}`}>{key}</span>)}</div>
+      <div className="demo-pin-dots" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i className={index < demoDigitCount ? "is-filled" : ""} key={index} />)}</div>
+      <p className="demo-pin-safety">DEMO only · Do not enter your real UPI PIN. Tap any six keys to simulate authorization; digits are never read or saved.</p>
+      <div className="demo-pin-keypad">{keypadKeys.map((key, index) => {
+        const isDelete = index === 9;
+        const isConfirm = index === 11;
+        const action = isDelete ? removeDemoDigit : isConfirm ? continueDemo : addDemoDigit;
+        const label = isDelete ? "Remove one demo digit" : isConfirm ? "Confirm demo PIN" : `Demo keypad key ${key}`;
+        return <button type="button" className={isDelete || isConfirm ? "demo-pin-key-action" : ""} key={`${key}-${index}`} aria-label={label} disabled={isConfirm && demoDigitCount < 6} onClick={() => action()}>{key}</button>;
+      })}</div>
     </div>
-    <button className="pay-bottom-btn action" onClick={onContinue}>Continue</button>
+    <button className="pay-bottom-btn action" onClick={continueDemo} disabled={demoDigitCount < 6}>Continue</button>
   </section>;
 }
 
