@@ -1,4 +1,4 @@
-const CACHE_NAME = "payflow-react-v5-payment-flow";
+const CACHE_NAME = "payflow-react-v6-qr-payment-safety";
 const ASSETS = [
   "./",
   "./manifest.webmanifest",

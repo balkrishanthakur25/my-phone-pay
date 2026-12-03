@@ -13,7 +13,7 @@ const api = spawn(node, [path.join(__dirname, "server.js")], {
 
 const vite = spawn(node, [
   path.join(__dirname, "node_modules", "vite", "bin", "vite.js"),
-  "--host", webHost, "--port", webPort, "--strictPort"
+  "--host", webHost, "--port", webPort
 ], {
   stdio: "inherit",
   env: { ...process.env, API_PORT: apiPort }

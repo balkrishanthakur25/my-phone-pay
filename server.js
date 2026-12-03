@@ -3,11 +3,18 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const net = require("net");
 const { URL } = require("url");
 
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
 const PAYMENT_MODE = (process.env.PAYMENT_MODE || "mock").toLowerCase();
+const VPA_VERIFICATION_PROVIDER = (process.env.VPA_VERIFICATION_PROVIDER || "none").trim().toLowerCase() || "none";
+const VPA_PATTERN = /^[a-z0-9._-]{2,}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i;
+const PAYMENT_DEMO_OUTCOME = (process.env.PAYMENT_DEMO_OUTCOME || "success").toLowerCase();
+if (!["success", "failed", "pending", "cancelled"].includes(PAYMENT_DEMO_OUTCOME)) {
+  throw new Error("PAYMENT_DEMO_OUTCOME must be success, failed, pending, or cancelled.");
+}
 const STATIC_ROOT = path.join(__dirname, "dist");
 const TLS_CERT = process.env.TLS_CERT;
 const TLS_KEY = process.env.TLS_KEY;
@@ -71,15 +78,49 @@ const MIME = {
   ".png": "image/png",
   ".ico": "image/x-icon"
 };
+const idempotentPreviews = new Map();
+const previewRateLimits = new Map();
+const vpaVerifyRateLimits = new Map();
 
-function json(res, status, payload) {
+function json(res, status, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(status, withSecurityHeaders({
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
-    "Cache-Control": "no-store"
+    "Cache-Control": "no-store",
+    ...extraHeaders
   }, Boolean(res.secureTransport)));
   res.end(body);
+}
+
+function allowRateLimit(req, res, store, maxPerMinute, limitMessage) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",").map((part) => part.trim());
+  const forwardedClient = forwarded.at(-1);
+  const clientIp = forwardedClient && net.isIP(forwardedClient) ? forwardedClient : (req.socket.remoteAddress || "unknown");
+  const now = Date.now();
+  const recent = (store.get(clientIp) || []).filter((timestamp) => now - timestamp < 60_000);
+  if (recent.length >= maxPerMinute) {
+    json(res, 429, { message: limitMessage }, { "Retry-After": "60" });
+    store.set(clientIp, recent);
+    return false;
+  }
+  recent.push(now);
+  store.set(clientIp, recent);
+  if (store.size > 10_000) {
+    for (const [key, timestamps] of store) {
+      if (!timestamps.length || now - timestamps[timestamps.length - 1] >= 60_000) store.delete(key);
+      if (store.size <= 8_000) break;
+    }
+  }
+  return true;
+}
+
+function allowPreviewRequest(req, res) {
+  return allowRateLimit(req, res, previewRateLimits, 30, "Too many demo preview requests. Try again in a minute.");
+}
+
+function allowVpaVerifyRequest(req, res) {
+  return allowRateLimit(req, res, vpaVerifyRateLimits, 20, "Too many VPA verification requests. Try again in a minute.");
 }
 
 function readBody(req, max = 1_000_000) {
@@ -167,7 +208,7 @@ function serveFile(req, res, pathname) {
   });
 }
 
-function handlePay(body, res) {
+function handlePay(body, res, idempotencyKey) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     json(res, 400, { message: "Invalid request body" });
     return;
@@ -176,13 +217,22 @@ function handlePay(body, res) {
     json(res, 400, { message: "PIN data is not accepted by this demo" });
     return;
   }
+  if (!/^[a-z0-9._:-]{8,128}$/i.test(idempotencyKey || "")) {
+    json(res, 400, { message: "A valid idempotency key is required for this demo preview" });
+    return;
+  }
   const amount = Number(body.amount);
   const party = String(body.party || "").trim();
   const detail = typeof body.detail === "string" ? body.detail.trim().slice(0, 160) : "";
   const source = ["qr", "mobile", "manual"].includes(body.source) ? body.source : "";
+  const message = typeof body.message === "string" ? body.message.trim().slice(0, 120) : "";
 
   if ((!party && !detail) || party.length > 120) {
     json(res, 400, { message: "Recipient details are missing or too long" });
+    return;
+  }
+  if ((source === "qr" || source === "manual") && !/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/i.test(detail)) {
+    json(res, 400, { message: "A valid UPI ID is required for this demo preview" });
     return;
   }
   if (
@@ -202,23 +252,70 @@ function handlePay(body, res) {
     return;
   }
 
+  const nowMs = Date.now();
+  for (const [key, cached] of idempotentPreviews) {
+    if (nowMs - cached.createdAt > 15 * 60 * 1000) idempotentPreviews.delete(key);
+  }
+  const requestHash = crypto.createHash("sha256").update(JSON.stringify({ party, detail, source, amount, message })).digest("hex");
+  const previous = idempotentPreviews.get(idempotencyKey);
+  if (previous) {
+    if (previous.requestHash !== requestHash) {
+      json(res, 409, { message: "This preview key was already used with different payment details" });
+      return;
+    }
+    json(res, 200, previous.response);
+    return;
+  }
+
   const recordedAt = new Date().toISOString();
   const payment = {
     previewId: crypto.randomUUID(),
+    demoTransactionId: `DEMO-${crypto.randomUUID()}`,
     party,
     detail,
     source,
     amount,
+    message,
     recordedAt
   };
 
-  json(res, 200, {
+  const response = {
+    outcome: PAYMENT_DEMO_OUTCOME,
     status: "simulated",
     mode: "mock",
     processed: false,
     message: "Demo only. No money was transferred.",
     recordedAt,
     payment
+  };
+  if (idempotentPreviews.size >= 10_000) {
+    const oldestKey = idempotentPreviews.keys().next().value;
+    if (oldestKey) idempotentPreviews.delete(oldestKey);
+  }
+  idempotentPreviews.set(idempotencyKey, { createdAt: nowMs, requestHash, response });
+  json(res, 200, response);
+}
+
+/**
+ * Validates VPA syntax and rejects verification with 503 when no authorized provider is configured.
+ */
+function handleVerifyVpa(body, res) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    json(res, 400, { verified: false, status: "invalid_request", message: "Invalid request body" });
+    return;
+  }
+  const vpa = typeof body.vpa === "string" ? body.vpa.trim() : "";
+  if (!vpa || vpa.length > 255 || !VPA_PATTERN.test(vpa)) {
+    json(res, 400, { verified: false, status: "invalid_request", message: "A valid UPI ID is required for verification." });
+    return;
+  }
+  // Safe verification-only foundation: no live provider API or fake lookup is enabled.
+  json(res, 503, {
+    vpa,
+    verified: false,
+    status: "unconfigured",
+    provider: VPA_VERIFICATION_PROVIDER,
+    message: "No authorized VPA verification provider is configured."
   });
 }
 
@@ -243,11 +340,27 @@ const requestHandler = async (req, res) => {
   }
 
   if (req.method === "POST" && pathname === "/api/payment/pay") {
+    if (!allowPreviewRequest(req, res)) return;
     try {
       const body = await readBody(req);
-      handlePay(body, res);
+      handlePay(body, res, req.headers["idempotency-key"]);
     } catch (error) {
       json(res, 400, { message: error.message || "Invalid request" });
+    }
+    return;
+  }
+
+  if (pathname === "/api/upi/verify-vpa") {
+    if (req.method !== "POST") {
+      json(res, 405, { message: "Method not allowed" });
+      return;
+    }
+    if (!allowVpaVerifyRequest(req, res)) return;
+    try {
+      const body = await readBody(req);
+      handleVerifyVpa(body, res);
+    } catch (error) {
+      json(res, 400, { verified: false, status: "invalid_request", message: error.message || "Invalid request" });
     }
     return;
   }

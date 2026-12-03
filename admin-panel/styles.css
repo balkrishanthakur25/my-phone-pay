@@ -664,7 +664,39 @@ input {
 }
 
 .pay-body {
-  padding: 8px 14px 0;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 14px 16px;
+}
+
+.qr-details-grid {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.qr-details-grid div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.qr-details-grid dt {
+  color: #aeb4c7;
+}
+
+.qr-details-grid dd {
+  margin: 0;
+  text-align: right;
+  color: #f3f5ff;
+  overflow-wrap: anywhere;
+}
+
+.qr-details-grid dd.is-unavailable {
+  color: #8f96ab;
 }
 
 .pay-user-card {
@@ -693,9 +725,16 @@ input {
 }
 
 .pay-user-meta h3 {
-  font-size: 15px;
-  line-height: 1.2;
+  font-size: 17px;
+  font-weight: 700;
+  color: #f6f7fb;
+  line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.pay-user-meta h3.is-unavailable {
+  font-size: 15px;
+  color: #ffc77b;
 }
 
 .pay-user-meta {
@@ -713,6 +752,40 @@ input {
   color: #a8abb2;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+.recipient-detail-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #c6a6ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recipient-missing {
+  display: block;
+  margin-top: 5px;
+  color: #ffc77b;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.vpa-verify-status {
+  display: block;
+  margin-top: 5px;
+  color: #a8abb2;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.vpa-verify-status.is-warning {
+  color: #ffc77b;
+}
+
+.vpa-verify-status.is-invalid {
+  color: #ff8e9e;
 }
 
 .pay-input-wrap {
@@ -754,17 +827,36 @@ input {
   margin: 0;
 }
 
+.pay-actions-footer {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px max(14px, env(safe-area-inset-bottom));
+  background: #050609;
+}
+
+.pay-cancel-btn {
+  border: 1px solid #3d4151;
+  border-radius: 12px;
+  min-height: 44px;
+  width: 100%;
+  background: transparent;
+  color: #d7dbec;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
 .pay-bottom-btn {
   margin-top: auto;
   border: 0;
-  min-height: 62px;
+  border-radius: 14px;
+  min-height: 56px;
   width: 100%;
   background: #3e414d;
   color: #f3f4f8;
   font-weight: 700;
-  font-size: 20px;
+  font-size: 18px;
   cursor: pointer;
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .pay-bottom-btn:disabled {
@@ -907,8 +999,8 @@ input {
   position: absolute;
   left: 50%;
   top: 43%;
-  width: min(76vw, 390px);
-  height: min(76vw, 390px);
+  width: min(72vw, 52dvh, 360px);
+  height: min(72vw, 52dvh, 360px);
   transform: translate(-50%, -50%);
   border-radius: 28px;
   background: rgba(255, 255, 255, 0.2);
@@ -989,9 +1081,9 @@ input {
 
 .scanner-tools {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  width: min(320px, 90%);
+  width: min(220px, 90%);
   align-self: center;
   z-index: 2;
   margin-top: 6px;
@@ -1020,10 +1112,10 @@ input {
 
 .scanner-tool-labels {
   z-index: 2;
-  width: min(320px, 90%);
+  width: min(220px, 90%);
   align-self: center;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   color: #eceefa;
   font-size: 13px;
   text-align: center;
@@ -1309,26 +1401,27 @@ input {
 
 .demo-pin-screen .pay-header { background: #fff; border-bottom: 1px solid #e7e8ed; }
 .demo-pin-screen .pay-header h2 { color: #1a1b23; font-size: 17px; }
-.demo-pin-lock { color: #555b69; font-size: 18px; }
-.demo-pin-content { width: min(100% - 36px, 420px); margin: 30px auto; text-align: center; }
-.demo-pin-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 13px; background: #fff0d7; color: #915100; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
-.demo-pin-symbol { display: grid; place-items: center; width: 60px; height: 60px; margin: 27px auto 14px; border-radius: 50%; background: #eee5fa; color: #6325a4; }
+.demo-pin-content { width: min(100% - 36px, 420px); margin: 16px auto; text-align: center; }
+.demo-pin-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 8px; background: #fff0d7; color: #915100; font-size: 9px; font-weight: 600; letter-spacing: .08em; }
+.demo-pin-symbol { display: grid; place-items: center; width: 48px; height: 48px; margin: 15px auto 9px; border-radius: 50%; background: #eee5fa; color: #6325a4; }
 .demo-pin-symbol .material-symbols-rounded { font-size: 30px; }
-.demo-pin-content h2 { margin: 0; font-size: 22px; }
-.demo-pin-content > p { color: #5e6270; line-height: 1.55; }
+.demo-pin-content h2 { margin: 0; font-size: 18px; }
+.demo-pin-content > p { color: #5e6270; font-size: 13px; line-height: 1.45; }
 .demo-pin-content > p strong { color: #272936; }
-.demo-pin-dots { display: flex; justify-content: center; gap: clamp(13px, 4vw, 24px); margin: 24px 0 17px; }
+.demo-pin-dots { display: flex; justify-content: center; gap: clamp(13px, 4vw, 24px); margin: 18px 0 12px; }
 .demo-pin-dots i { display: block; width: clamp(28px, 8vw, 44px); height: 18px; border-bottom: 2px solid #858995; text-align: center; }
 .demo-pin-dots i::after { content: ""; display: block; width: 8px; height: 8px; margin: 4px auto 0; border-radius: 50%; background: transparent; }
 .demo-pin-dots i.is-filled::after { background: #30323a; }
-.demo-pin-safety { padding: 9px 12px; border: 1px solid #ead8ba; border-radius: 10px; background: #fff9ee; font-size: 11px; }
-.demo-pin-keypad { width: min(100%, 310px); margin: 16px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 16px; }
-.demo-pin-keypad button { display: grid; place-items: center; min-height: clamp(34px, 9vw, 48px); padding: 0; border: 0; background: transparent; color: #31364a; font-size: clamp(19px, 5.5vw, 27px); font-weight: 500; cursor: pointer; }
+.demo-pin-safety { padding: 7px 10px; border: 1px solid #ead8ba; border-radius: 10px; background: #fff9ee; font-size: 9px; }
+.demo-pin-keypad { width: min(100%, 270px); margin: 10px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 12px; }
+.demo-pin-keypad button { display: grid; place-items: center; min-height: clamp(32px, 8vw, 42px); padding: 0; border: 0; background: transparent; color: #31364a; font-size: clamp(18px, 5vw, 24px); font-weight: 500; cursor: pointer; }
 .demo-pin-keypad button:focus-visible { outline: 2px solid #6a2baa; outline-offset: 2px; border-radius: 6px; }
 .demo-pin-keypad .demo-pin-key-action { color: #6a2baa; font-size: clamp(16px, 4.6vw, 22px); }
 .demo-pin-keypad button:disabled { opacity: .4; cursor: default; }
 .demo-pin-screen .pay-bottom-btn { margin-top: auto; background: linear-gradient(140deg, #a253ff, #6513de); }
 .demo-pin-screen .pay-bottom-btn:disabled { background: #c5c1cb; color: #62616a; cursor: not-allowed; }
+
+.demo-pay-note { font-size: 10px; }
 
 .payment-failure { position: fixed; inset: 0; z-index: 38; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: #101116; color: #f5f5f7; text-align: center; }
 .failure-icon { display: grid; place-items: center; width: 72px; height: 72px; border: 3px solid #ff7777; border-radius: 50%; color: #ff8585; font-size: 42px; font-weight: 700; }
@@ -1337,6 +1430,21 @@ input {
 .payment-failure .failure-note { font-size: 12px; }
 .failure-actions { display: flex; width: min(100%, 380px); gap: 12px; margin-top: 12px; }
 .failure-actions button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; }
+
+.soundbox-settings { position: fixed; z-index: 60; inset: 0; width: min(100%, 540px); margin: auto; padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; overflow: auto; color: #f5f5f7; background: #101116; }
+.soundbox-settings > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.soundbox-settings h2 { margin: 5px 0 0; font-size: clamp(22px, 6vw, 30px); }
+.soundbox-settings > p { margin: 0; color: #c6c8d1; line-height: 1.6; }
+.soundbox-kicker { color: #c6a6ff; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.soundbox-toggle, .soundbox-control { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 64px; padding: 14px; border: 1px solid #343640; border-radius: 14px; background: #1b1c24; }
+.soundbox-toggle span, .soundbox-control > span { display: grid; gap: 4px; }
+.soundbox-toggle small, .soundbox-hint { color: #aeb0bb; font-size: 12px; }
+.soundbox-toggle input { width: 44px; height: 24px; accent-color: #8b4df5; }
+.soundbox-control input[type="range"] { width: min(52%, 200px); accent-color: #a253ff; }
+.soundbox-control select { min-height: 40px; max-width: 46%; padding: 0 10px; border: 1px solid #454754; border-radius: 8px; background: #101116; color: #f5f5f7; }
+.soundbox-settings > .primary { min-height: 50px; border: 0; border-radius: 11px; background: linear-gradient(140deg, #a253ff, #6513de); color: white; font-weight: 700; cursor: pointer; }
+.soundbox-hint { line-height: 1.6; }
+@media (min-width: 700px) { .soundbox-settings { inset: 50% auto auto 50%; width: min(100% - 40px, 520px); max-height: min(760px, calc(100dvh - 40px)); transform: translate(-50%, -50%); border: 1px solid #343640; border-radius: 20px; box-shadow: 0 24px 80px #000b; } }
 
 .upi-entry-body {
   display: grid;
@@ -1822,7 +1930,7 @@ input {
   border-radius: 8px;
   color: #d7d8dc;
   background: #222326;
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .pay-bottom-btn:not(:disabled) {
@@ -1868,6 +1976,16 @@ input {
   color: #fff;
   font-size: 10px;
   letter-spacing: 0.4px;
+}
+
+.success-demo-reference {
+  display: block;
+  max-width: 100%;
+  margin: 5px auto 0;
+  color: #e3f5d6;
+  font-size: clamp(8px, 2vw, 11px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .success-card {
@@ -2040,11 +2158,11 @@ input {
 
 /* Payment result: reference-inspired card, with demo state kept explicit. */
 .success-screen {
-  --success-card-pad: clamp(18px, 6.7vw, 48px);
+  --success-card-pad: clamp(16px, 4.8vw, 28px);
   height: 100dvh;
   min-height: calc(var(--app-vh, 1vh) * 100);
-  padding: max(0px, env(safe-area-inset-top)) clamp(10px, 3.3vw, 24px) calc(70px + env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, #007c1e 0 41.2dvh, #252324 41.2dvh 100%);
+  padding: max(0px, env(safe-area-inset-top)) clamp(12px, 3.6vw, 22px) calc(74px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, #007f1a 0 38dvh, #1d1c20 38dvh 100%);
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -2052,7 +2170,7 @@ input {
 .success-main {
   flex: 0 0 auto;
   position: relative;
-  margin: clamp(24px, 7.6vw, 55px) 0 0;
+  margin: clamp(18px, 5vw, 36px) 0 0;
   text-align: center;
 }
 
@@ -2060,48 +2178,51 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(66px, 18.3vw, 132px);
-  height: clamp(66px, 18.3vw, 132px);
-  color: #007c1e;
+  width: clamp(64px, 17vw, 84px);
+  height: clamp(64px, 17vw, 84px);
+  color: #007f1a;
   box-shadow: none;
 }
 
 .success-check svg {
-  width: 84%;
-  height: 84%;
+  width: 68%;
+  height: 68%;
   flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
-  stroke-width: 4.4;
+  stroke-width: 5.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .success-main h2 {
-  margin: clamp(28px, 8.9vw, 64px) 0 0;
-  font-size: clamp(17px, 4.4vw, 32px);
+  margin: clamp(14px, 4vw, 22px) 0 0;
+  font-size: clamp(18px, 4.8vw, 24px);
   line-height: 1.2;
   font-weight: 700;
+  color: #ffffff;
   overflow-wrap: anywhere;
 }
 
 .success-main p {
-  margin: 5px 0 0;
-  color: #d7f0a4;
-  font-size: clamp(14px, 3.6vw, 26px);
+  margin: 4px 0 0;
+  color: #dff5df;
+  font-size: clamp(12px, 3.3vw, 15px);
   line-height: 1.3;
 }
 
 .success-status {
   display: inline-flex;
   justify-content: center;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 999px;
-  color: #e3f5d6;
-  font-size: clamp(9px, 2.2vw, 12px);
-  font-weight: 500;
+  background: rgba(0, 0, 0, 0.14);
+  color: #ffffff;
+  font-size: clamp(10px, 2.5vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   line-height: 1.35;
 }
 
@@ -2112,7 +2233,7 @@ input {
   max-width: 680px;
   align-self: center;
   margin-top: clamp(7px, 1.9vw, 14px);
-  padding: clamp(20px, 6.1vw, 44px) var(--success-card-pad) 17px;
+  padding: clamp(20px, 6.1vw, 44px) var(--success-card-pad) 12px;
   border: 1px solid #3d3b3c;
   border-radius: 14px;
   background: #191919;
@@ -2136,12 +2257,14 @@ input {
   color: #f3f3f4;
 }
 
-.success-avatar img {
+.success-avatar img,
+.fictional-avatar-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .success-avatar .material-symbols-rounded {
@@ -2199,9 +2322,9 @@ input {
 }
 
 .success-actions {
-  margin: clamp(30px, 12.7vw, 92px) calc(var(--success-card-pad) * -1) 0;
+  margin: clamp(16px, 4.5vw, 26px) calc(var(--success-card-pad) * -1) 0;
   display: grid;
-  min-height: clamp(92px, 25.5vw, 184px);
+  min-height: clamp(64px, 15vw, 86px);
   padding: 4px clamp(8px, 3vw, 22px);
   border-top: 1px solid #3d3d40;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2218,9 +2341,9 @@ input {
   border-radius: 0;
   background: transparent;
   justify-content: center;
-  gap: clamp(7px, 2.5vw, 16px);
+  gap: clamp(8px, 2.5vw, 14px);
   color: #f1f1f2;
-  font-size: clamp(11px, 3.25vw, 18px);
+  font-size: clamp(12px, 3.4vw, 15px);
   white-space: nowrap;
   text-align: left;
   line-height: 1.2;
@@ -2229,9 +2352,9 @@ input {
 .success-actions .ghost + .ghost { border-left: 1px solid #454548; padding-left: clamp(10px, 3vw, 20px); }
 
 .success-actions .ghost svg {
-  width: clamp(46px, 13.4vw, 68px);
-  height: clamp(46px, 13.4vw, 68px);
-  padding: 11px;
+  width: clamp(40px, 11vw, 52px);
+  height: clamp(40px, 11vw, 52px);
+  padding: 10px;
   border-radius: 50%;
   background: #430b70;
   color: #c47bff;
@@ -2248,31 +2371,227 @@ input {
   line-height: 1;
 }
 
-.success-promotions {
-  display: block;
-  flex: 0 0 auto;
+.cashback-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
   max-width: 680px;
-  height: auto;
   align-self: center;
-  margin: clamp(18px, 4.3vw, 32px) auto 24px;
-  border-radius: 16px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #141519;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  flex: 0 0 auto;
 }
 
-.done-btn {
+.cashback-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cashback-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cashback-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(14px, 3.8vw, 17px);
+  font-weight: 700;
+  color: #141519;
+}
+
+.cashback-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #141519;
+  color: #ffffff;
+  flex: 0 0 auto;
+}
+
+.cashback-arrow svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cashback-copy small {
+  color: #5b5e66;
+  font-size: clamp(11px, 3vw, 13px);
+  line-height: 1.3;
+}
+
+.cashback-gift {
+  position: relative;
+  z-index: 1;
+  width: clamp(68px, 18vw, 84px);
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.promo-ad-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 680px;
+  align-self: center;
+  margin: 12px auto 18px;
+  padding: 12px 14px 0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #141519;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.promo-ad-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.promo-ad-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f26ca9;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.promo-ad-brand {
+  font-size: clamp(17px, 4.6vw, 22px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #111318;
+  line-height: 1;
+}
+
+.promo-ad-body {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 10px 8px 6px;
+}
+
+.promo-ad-body h4 {
+  margin: 0;
+  font-size: clamp(14px, 3.9vw, 17px);
+  font-weight: 700;
+  color: #141519;
+}
+
+.promo-ad-body p {
+  margin: 0;
+  font-size: clamp(11px, 3.1vw, 13px);
+  color: #464952;
+}
+
+.promo-redeem-btn {
+  margin-top: 2px;
+  padding: 4px 14px;
+  border: 1.5px solid #4d5059;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1b1c20;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.promo-ad-art {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 6px auto 0;
+}
+
+.done-footer {
   position: fixed;
   z-index: 40;
   left: 0;
+  right: 0;
   bottom: 0;
-  flex: 0 0 auto;
-  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 56px;
-  margin: 0;
-  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid #3a3839;
   background: #191919;
+}
+
+.done-btn {
+  border: 0;
+  margin: 0;
+  padding: 6px 24px;
+  background: transparent;
   color: #c084fc;
-  font-size: clamp(17px, 4vw, 22px);
+  font-size: clamp(17px, 4vw, 21px);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bottom-demo-badge {
+  position: absolute;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  padding: 2px 7px;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  border-radius: 999px;
+  background: rgba(192, 132, 252, 0.12);
+  color: #d8c2f8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.soundbox-audio-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.soundbox-audio-actions .ghost {
+  padding: 8px 12px;
+  border: 1px solid #3d4151;
+  border-radius: 10px;
+  background: #191c25;
+  color: #f3f5ff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .transaction-details {
@@ -2321,7 +2640,7 @@ input {
 }
 
 @media (max-width: 480px) {
-  .success-card { margin-top: 0; }
+  .success-card { margin-top: clamp(14px, 4.8vw, 24px); }
 }
 
 @media (max-height: 640px) {
@@ -2338,4 +2657,75 @@ input {
   .success-actions { min-height: 70px; }
   .success-actions .ghost { min-height: 56px; }
   .success-demo-note { margin-top: 6px; }
+}
+
+@media (orientation: landscape) and (max-height: 700px) and (min-width: 600px) {
+  .demo-pin-screen .pay-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 6px; }
+  .demo-pin-content { margin-top: 8px; margin-bottom: 8px; }
+  .demo-pin-symbol { width: 36px; height: 36px; margin: 6px auto; }
+  .demo-pin-symbol .material-symbols-rounded { font-size: 22px; }
+  .demo-pin-content h2 { font-size: 16px; }
+  .demo-pin-content > p { margin: 5px 0; font-size: 11px; }
+  .demo-pin-dots { margin: 8px 0; }
+  .demo-pin-safety { padding: 5px 8px; font-size: 8px; }
+  .demo-pin-keypad { width: 210px; margin-top: 5px; gap: 0 8px; }
+  .demo-pin-keypad button { min-height: 28px; font-size: 18px; }
+  .demo-pin-screen .pay-bottom-btn { min-height: 48px; margin-top: 8px; }
+
+  .success-card {
+    --success-card-pad: clamp(22px, 4.5vw, 32px);
+    max-width: 650px;
+    padding-top: clamp(24px, 6vw, 42px);
+    padding-bottom: 15px;
+  }
+
+  .success-recipient-row { gap: clamp(18px, 3.8vw, 28px); }
+  .success-avatar { flex-basis: clamp(88px, 16vw, 124px); width: clamp(88px, 16vw, 124px); height: clamp(88px, 16vw, 124px); }
+  .success-recipient-content { min-height: clamp(106px, 19vw, 132px); }
+  .success-user-meta h3 { font-size: clamp(20px, 3.8vw, 28px); font-weight: 600; }
+  .success-user-meta small { font-size: clamp(16px, 3.1vw, 22px); }
+  .success-amount { font-size: clamp(28px, 5vw, 40px); }
+  .split-expense { font-size: clamp(14px, 2.9vw, 20px); }
+  .success-actions { margin-top: clamp(50px, 10vw, 72px); min-height: clamp(150px, 25vw, 174px); }
+  .success-actions .ghost { font-size: clamp(13px, 2.3vw, 17px); }
+  .success-actions .ghost svg { width: clamp(48px, 7.5vw, 62px); height: clamp(48px, 7.5vw, 62px); }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .scanner-screen {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .scan-box {
+    top: 46%;
+    width: min(44dvh, 220px);
+    height: min(44dvh, 220px);
+    border-radius: 20px;
+  }
+
+  .scanner-status {
+    font-size: 12px;
+  }
+
+  .pay-header {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+
+  .pay-bottom-btn {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .pay-cancel-btn {
+    min-height: 38px;
+    font-size: 14px;
+  }
+
+  .transaction-details,
+  .soundbox-settings {
+    max-height: calc(100dvh - 16px);
+  }
 }

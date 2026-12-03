@@ -1,0 +1,144 @@
+export const SOUNDBOX_STORAGE_KEY = "payflow_soundbox_v1";
+
+export function normalizeSoundboxSettings(value = {}) {
+  const volume = Number(value.volume ?? 0.7);
+  return {
+    enabled: value.enabled !== false,
+    volume: Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 0.7,
+    language: value.language === "hi-IN" ? "hi-IN" : "en-IN"
+  };
+}
+
+export function readSoundboxSettings(storage) {
+  try {
+    const store = storage ?? globalThis.localStorage;
+    return normalizeSoundboxSettings(JSON.parse(store?.getItem(SOUNDBOX_STORAGE_KEY) || "{}"));
+  } catch {
+    return normalizeSoundboxSettings();
+  }
+}
+
+export function saveSoundboxSettings(settings, storage) {
+  try {
+    const store = storage ?? globalThis.localStorage;
+    store?.setItem(SOUNDBOX_STORAGE_KEY, JSON.stringify(normalizeSoundboxSettings(settings)));
+    return Boolean(store);
+  } catch {
+    return false;
+  }
+}
+
+export function buildDemoAnnouncement(outcome, amount, language = "en-IN") {
+  const numericAmount = Number(amount);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0) return null;
+  const formattedAmount = numericAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const messages = language === "hi-IN"
+    ? {
+        success: `डेमो भुगतान प्राप्त हुआ, रुपये ${formattedAmount}.`,
+        failed: "डेमो भुगतान विफल हुआ।",
+        pending: "डेमो भुगतान लंबित है।"
+      }
+    : {
+        success: `Demo payment received, Rupees ${formattedAmount}.`,
+        failed: "Demo payment failed.",
+        pending: "Demo payment is pending."
+      };
+  return messages[outcome] || null;
+}
+
+export function createAnnouncementGate({ storage, maxAgeMs = 15 * 60 * 1000 } = {}) {
+  const announced = new Map();
+  const getStorage = () => storage ?? globalThis.localStorage;
+  const restore = () => {
+    try {
+      const saved = JSON.parse(getStorage()?.getItem("payflow_announced_demo_v1") || "[]");
+      const cutoff = Date.now() - maxAgeMs;
+      if (Array.isArray(saved)) {
+        saved.forEach(([id, timestamp]) => {
+          if (typeof id === "string" && Number.isFinite(timestamp) && timestamp >= cutoff) announced.set(id, timestamp);
+        });
+      }
+    } catch { /* Storage may be disabled or contain old/corrupt values. */ }
+  };
+  restore();
+  return {
+    claim(previewId) {
+      if (typeof previewId !== "string" || !previewId || announced.has(previewId)) return false;
+      const now = Date.now();
+      for (const [id, timestamp] of announced) if (timestamp < now - maxAgeMs) announced.delete(id);
+      announced.set(previewId, now);
+      try { getStorage()?.setItem("payflow_announced_demo_v1", JSON.stringify([...announced])); } catch { /* In-memory deduplication still applies. */ }
+      return true;
+    }
+  };
+}
+
+export function validateDemoResponse(result, expected) {
+  if (!result || result.mode !== "mock" || result.status !== "simulated" || result.processed !== false) {
+    throw new Error("Unrecognized payment state");
+  }
+  const payment = result.payment;
+  const outcome = result.outcome;
+  if (!payment || !["success", "failed", "pending", "cancelled"].includes(outcome)
+    || typeof payment.party !== "string"
+    || payment.party !== (expected.party || "")
+    || payment.detail !== (expected.detail || "")
+    || Number(payment.amount) !== Number(expected.amount)
+    || typeof payment.previewId !== "string" || !payment.previewId
+    || typeof payment.recordedAt !== "string" || !Number.isFinite(Date.parse(payment.recordedAt))
+    || typeof payment.demoTransactionId !== "string" || !payment.demoTransactionId.startsWith("DEMO-")) {
+    throw new Error("The demo service did not return complete confirmation details");
+  }
+  return { outcome, payment };
+}
+
+export function getDemoOutcomeScreen(outcome) {
+  return outcome === "success" ? "result" : outcome;
+}
+
+const TONE_PATTERNS = {
+  success: [[660, 0, .16], [880, .14, .2]],
+  failed: [[260, 0, .28], [190, .22, .32]],
+  pending: [[520, 0, .12], [520, .22, .12]]
+};
+
+export function playDemoOutcome(outcome, amount, settings, audio = {}) {
+  if (!settings?.enabled || !["success", "failed", "pending"].includes(outcome)) return { tonePlayed: false, speechQueued: false };
+  let tonePlayed = false;
+  let speechQueued = false;
+  const volume = normalizeSoundboxSettings(settings).volume;
+
+  if (volume > 0 && audio.audioContext?.state === "running") {
+    try {
+      const context = audio.audioContext;
+      const now = context.currentTime;
+      for (const [frequency, offset, duration] of TONE_PATTERNS[outcome]) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume * 0.12), now + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(now + offset);
+        oscillator.stop(now + offset + duration + 0.01);
+      }
+      tonePlayed = true;
+    } catch { /* A tone failure must not prevent the voice announcement. */ }
+  }
+
+  const message = buildDemoAnnouncement(outcome, amount, settings.language);
+  if (volume > 0 && message && audio.speechSynthesis && audio.SpeechSynthesisUtterance) {
+    try {
+      const utterance = new audio.SpeechSynthesisUtterance(message);
+      utterance.lang = settings.language === "hi-IN" ? "hi-IN" : "en-IN";
+      utterance.volume = volume;
+      audio.speechSynthesis.cancel();
+      audio.speechSynthesis.speak(utterance);
+      speechQueued = true;
+    } catch { /* Speech support varies by browser and device. */ }
+  }
+  return { tonePlayed, speechQueued };
+}
