@@ -25,7 +25,7 @@ try {
   }
 } catch { /* Ignore missing or unreadable .env */ }
 
-const HOST = process.env.HOST || "127.0.0.1";
+const HOST = process.env.NODE_ENV === "production" ? "0.0.0.0" : (process.env.HOST || "127.0.0.1");
 const PORT = Number(process.env.PORT || 4173);
 const PAYMENT_MODE = (process.env.PAYMENT_MODE || "mock").toLowerCase();
 const VPA_VERIFICATION_PROVIDER = (process.env.VPA_VERIFICATION_PROVIDER || "none").trim().toLowerCase() || "none";
