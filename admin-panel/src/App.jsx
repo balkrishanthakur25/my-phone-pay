@@ -359,6 +359,13 @@ function PaymentResult({ payment, onDone, onDetails, onShare, onSplit, onPromo }
   const profileImage = verified && typeof payment.profileImage === "string" ? payment.profileImage : "";
   const [imgFailed, setImgFailed] = useState(false);
   const recipientInitials = getRecipientInitials(recipientName || payment.detail);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      void playDemoSuccessSound();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [payment.TransactionId, payment.previewId]);
   const receiverLabel = verified
     ? (payment.maskedMobile || payment.detail || "Recipient verified")
     : (payment.source === "qr"
@@ -582,7 +589,6 @@ function App() {
       setPayment(record);
       setPaymentOutcome(outcome);
       setScreen(getDemoOutcomeScreen(outcome));
-      if (outcome === "success") void playDemoSuccessSound();
     } catch (error) {
       setPaymentError(error.message || "ervice unavailable. No payment was processed.");
       setScreen("failure");
