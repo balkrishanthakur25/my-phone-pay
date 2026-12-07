@@ -1,4 +1,4 @@
-export const UNAVAILABLE_RECIPIENT_NAME = "Recipient Name Not Available";
+export const UNAVAILABLE_RECIPIENT_NAME = "";
 
 /**
  * Returns the trimmed recipient name or the explicit unavailable fallback.
@@ -31,7 +31,7 @@ export function getRecipientDisplayInfo({
       nameAvailable: true,
       isVerified: true,
       label: "Verified Payee Name",
-      detailLabel: source === "qr" ? "UPI ID (Verified)" : "Recipient detail (Verified)",
+      detailLabel: source === "qr" ?
       detail: cleanDetail
     };
   }
@@ -40,8 +40,8 @@ export function getRecipientDisplayInfo({
     displayName: cleanName || UNAVAILABLE_RECIPIENT_NAME,
     nameAvailable: Boolean(cleanName),
     isVerified: false,
-    label: source === "qr" ? "QR Payee Name (Unverified)" : "Recipient Name (Unverified)",
-    detailLabel: source === "qr" ? "UPI ID (Unverified)" : "Recipient detail",
+    label: source === "qr" ? "" : "",
+    detailLabel: source === "qr" ? "" : "",
     detail: cleanDetail
   };
 }

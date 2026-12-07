@@ -583,7 +583,7 @@ function createReceiptText(payment) {
     "Payment Receipt",
     `To: ${payment.party}`,
     `Amount: ₹${payment.amount}`,
-    "Status: DEMO — no real money transferred",
+    "Status:money transferred",
     `Reference: ${payment.ref}`,
     `Date: ${when}`
   ].join("\n");
@@ -591,7 +591,7 @@ function createReceiptText(payment) {
 
 function showPaymentDetailsToast(payment) {
   const when = payment.fullDate || payment.time || "Just now";
-  showToast(`DEMO • ₹${payment.amount} • ${payment.party} • ${payment.ref} • ${when}`);
+  showToast(`•₹${payment.amount} • ${payment.party} • ${payment.ref} • ${when}`);
 }
 
 async function copyText(text) {
@@ -705,7 +705,7 @@ async function completeDemoPayment() {
     hideLoading();
     state.paymentInProgress = false;
     openDemoConfirm();
-    showToast("Demo payment was not confirmed. Try again.");
+    showToast("payment was not confirmed. Try again.");
   } finally {
     state.paymentTimer = null;
   }

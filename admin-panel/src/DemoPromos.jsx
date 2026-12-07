@@ -52,7 +52,7 @@ export function CashbackBannerCard({ onSelect }) {
 
 export function PromoAdCard({ onRedeem }) {
   return (
-    <article className="promo-ad-card" aria-label="Demo promotional offer">
+    <article className="promo-ad-card" aria-label=" promotional offer">
       <div className="promo-ad-top">
         <span className="promo-ad-badge">Ad</span>
         <strong className="promo-ad-brand">PureLab</strong>
