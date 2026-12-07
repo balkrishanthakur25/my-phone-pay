@@ -14,53 +14,68 @@ import { AccountSelectionSheet, ProcessingPaymentScreen, UpiPinScreen } from "./
 
 const STORAGE_KEY = "pay_demo_state_v1";
 const DEMO_SUCCESS_SOUND = "/sounds/demo-payment-success.mp3";
-let sharedSuccessAudio = null;
+let sharedAudioCtx = null;
+let sharedSuccessBuffer = null;
+let sharedBufferPromise = null;
 
-function getSharedSuccessAudio() {
-  if (typeof Audio !== "function") return null;
-  if (!sharedSuccessAudio) {
-    sharedSuccessAudio = new Audio(DEMO_SUCCESS_SOUND);
-    sharedSuccessAudio.preload = "auto";
-  }
-  return sharedSuccessAudio;
+function getAudioContext() {
+  if (typeof window === "undefined") return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+  return sharedAudioCtx;
+}
+
+function preloadSuccessBuffer(ctx) {
+  if (sharedSuccessBuffer) return Promise.resolve(sharedSuccessBuffer);
+  if (sharedBufferPromise) return sharedBufferPromise;
+  sharedBufferPromise = fetch(DEMO_SUCCESS_SOUND)
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .then((arr) => (arr && ctx ? ctx.decodeAudioData(arr) : null))
+    .then((buf) => {
+      if (buf) sharedSuccessBuffer = buf;
+      return buf;
+    })
+    .catch(() => null);
+  return sharedBufferPromise;
 }
 
 function unlockDemoSuccessSound() {
-  const audio = getSharedSuccessAudio();
-  if (!audio) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
   try {
-    audio.muted = true;
-    const p = audio.play();
-    if (p && typeof p.then === "function") {
-      p.then(() => {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.muted = false;
-      }).catch(() => {
-        audio.muted = false;
-      });
-    } else {
-      audio.pause();
-      audio.currentTime = 0;
-      audio.muted = false;
-    }
-  } catch {
-    audio.muted = false;
-  }
+    if (ctx.state === "suspended") void ctx.resume();
+    // Silent 1-sample buffer unlock: impossible to emit sound before PaymentResult.
+    const silent = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = silent;
+    src.connect(ctx.destination);
+    src.start(0);
+    void preloadSuccessBuffer(ctx);
+  } catch { /* Ignore audio unlock errors */ }
 }
 
-function playDemoSuccessSound() {
-  const audio = getSharedSuccessAudio();
-  if (!audio) return Promise.resolve();
-  return new Promise((resolve) => {
-    const finish = () => resolve();
-    audio.muted = false;
+async function playDemoSuccessSound() {
+  const ctx = getAudioContext();
+  if (ctx) {
+    try {
+      if (ctx.state === "suspended") await ctx.resume();
+      const buffer = await preloadSuccessBuffer(ctx);
+      if (buffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        src.start(0);
+        return;
+      }
+    } catch { /* Fall back to HTMLAudio below */ }
+  }
+  if (typeof Audio !== "function") return;
+  try {
+    const audio = new Audio(DEMO_SUCCESS_SOUND);
     audio.volume = 1;
-    audio.currentTime = 0;
-    audio.addEventListener("ended", finish, { once: true });
-    audio.addEventListener("error", finish, { once: true });
-    audio.play().catch(finish);
-  });
+    await audio.play();
+  } catch { /* Ignore autoplay errors */ }
 }
 
 const SERVICES = [

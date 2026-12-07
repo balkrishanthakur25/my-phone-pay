@@ -1,6 +1,5 @@
-const CACHE_NAME = "payflow-react-v7-payment-result-layout";
+const CACHE_NAME = "payflow-react-v8-mypay-ui";
 const ASSETS = [
-  "./",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
@@ -33,6 +32,19 @@ self.addEventListener("fetch", (event) => {
   if (reqUrl.origin !== self.location.origin) return;
   if (reqUrl.pathname.startsWith("/api/")) return;
 
+  if (event.request.mode === "navigate" || reqUrl.pathname === "/") {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -42,7 +54,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           return response;
         })
-        .catch(() => event.request.mode === "navigate" ? caches.match("./") : Promise.reject(new Error("offline asset unavailable")));
+        .catch(() => Promise.reject(new Error("offline asset unavailable")));
     })
   );
 });
