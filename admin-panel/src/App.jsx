@@ -5,6 +5,12 @@ import { UNAVAILABLE_RECIPIENT_NAME, getRecipientDisplayInfo, getRecipientDispla
 import { createReceiptImage } from "./receipt.js";
 import { CashbackBannerCard, FictionalAvatarSvg, PromoAdCard } from "./DemoPromos.jsx";
 import { getDemoOutcomeScreen, validateDemoResponse } from "./soundbox.js";
+import {
+  BannerSparklesSvg, BillElectricitySvg, BillLoanSvg, BillMobileSvg, BillTuitionSvg,
+  CreditScoreGaugeSvg, OfferMutualFundSvg, OfferPercentSvg, QrScanSvg, SimCardSvg,
+  TransferBalanceSvg, TransferBankSvg, TransferMobileSvg, TransferWalletSvg
+} from "./MyPayIcons.jsx";
+import { AccountSelectionSheet, ProcessingPaymentScreen, UpiPinScreen } from "./PaymentFlowScreens.jsx";
 
 const STORAGE_KEY = "pay_demo_state_v1";
 const DEMO_SUCCESS_SOUND = "/sounds/demo-payment-success.mp3";
@@ -88,11 +94,6 @@ function formatDate(date) {
 }
 
 function Home({ history, onAction, activeNav, onNav }) {
-  const tile = (title, icon, action) => (
-    <button key={action} className="tile action" onClick={() => onAction(action)}>
-      <b><Icon className="icon-glyph tile-glyph">{icon}</Icon></b><span>{title}</span>
-    </button>
-  );
   const groups = useMemo(() => {
     const today = history.filter((entry) => entry.time?.toLowerCase().includes("today"));
     const older = history.filter((entry) => !entry.time?.toLowerCase().includes("today"));
@@ -100,41 +101,124 @@ function Home({ history, onAction, activeNav, onNav }) {
   }, [history]);
 
   return (
-    <main className="app" id="appRoot">
-      <header className="hero">
-        <div className="top-tools">
-          <button className="avatar-btn action" onClick={() => onAction("profile")} aria-label="Profile"><span>P</span></button>
-          <span className="brand-mark" aria-hidden="true"><img src="/icon-192.png?v=4" alt="" /></span><strong className="brand-name">PayFlow</strong>
-          <button className="circle-btn action" onClick={() => onAction("help")} aria-label="Help"><Icon>help</Icon></button>
-          <button className="circle-btn install-btn action hidden" id="installBtn" onClick={() => onAction("install-app")} aria-label="Install app"><Icon>download</Icon></button>
+    <main className="app mypay-home" id="appRoot">
+      <header className="mypay-hero">
+        <div className="mypay-top-bar">
+          <button className="mypay-avatar-wrap action" onClick={() => onAction("profile")} aria-label="Profile">
+            <span className="mypay-avatar-letter">A</span>
+            <span className="mypay-avatar-qr"><QrScanSvg size={8} color="#ffffff" /></span>
+          </button>
+          <div className="mypay-top-right">
+            <button className="mypay-help-btn action" onClick={() => onAction("help")} aria-label="Help">?</button>
+            <button className="circle-btn install-btn action hidden" id="installBtn" onClick={() => onAction("install-app")} aria-label="Install app"><Icon>download</Icon></button>
+          </div>
         </div>
-        <button className="credit-hero action" onClick={() => onAction("credit-score")}>
-          <span className="credit-copy"><small>PAYFLOW TOOLS</small><strong>Keep track of<br />your credit score</strong><span className="credit-cta">Explore tools <span aria-hidden="true">→</span></span></span>
-          <span className="credit-gauge" aria-hidden="true"><i></i><b></b></span>
-        </button>
+        <div className="mypay-banner-main">
+          <div className="mypay-banner-copy">
+            <h1>Unlock daily<br />Credit Score<br />refreshes</h1>
+            <button type="button" className="mypay-activate-btn action" onClick={() => onAction("credit-score")}>
+              Activate Now
+            </button>
+          </div>
+          <div className="mypay-gauge-wrap">
+            <BannerSparklesSvg />
+            <CreditScoreGaugeSvg />
+          </div>
+        </div>
       </header>
 
-      <section className="section section-money" id="homeSection">
-        <div className="section-head"><h2>Money Transfers</h2><button className="refer-pill action" onClick={() => onAction("refer")}>Invite friends</button></div>
-        <div className="quick-grid">
-          <button className="quick-item action" onClick={() => onAction("transfer-mobile")}><span className="quick-icon"><Icon className="icon-glyph">call</Icon></span><small>To Mobile Number</small></button>
-          <button className="quick-item action" onClick={() => onAction("transfer-bank")}><span className="quick-icon"><Icon className="icon-glyph">account_balance</Icon></span><small>To Bank &amp; Self A/c</small></button>
-          <button className="quick-item action" onClick={() => onAction("wallet")}><span className="quick-icon"><Icon className="icon-glyph">account_balance_wallet</Icon></span><small>PayFlow Wallet</small></button>
-          <button className="quick-item action" onClick={() => onAction("check-balance")}><span className="quick-icon"><Icon className="icon-glyph">currency_rupee</Icon></span><small>Check Balance</small></button>
+      <section className="mypay-section" id="homeSection">
+        <div className="mypay-section-head">
+          <h2>Money Transfers</h2>
+          <button className="mypay-refer-chip action" onClick={() => onAction("refer")}>
+            <span className="mypay-refer-coin">₹</span>
+            <span>Refer → ₹1200</span>
+          </button>
         </div>
-        <div className="chip-row"><button className="soft-chip action" onClick={() => onAction("demo-info")}>Demo mode · no money moves</button><button className="soft-chip action" onClick={() => onAction("open-scanner")}>Scan a UPI QR →</button></div>
+        <div className="mypay-transfer-grid">
+          <button className="mypay-transfer-item action" onClick={() => onAction("transfer-mobile")}>
+            <span className="mypay-offers-tag">Offers</span>
+            <span className="mypay-purple-circle"><TransferMobileSvg /></span>
+            <small>To Mobile<br />Number</small>
+          </button>
+          <button className="mypay-transfer-item action" onClick={() => onAction("transfer-bank")}>
+            <span className="mypay-purple-circle"><TransferBankSvg /></span>
+            <small>To Bank &amp;<br />Self A/c</small>
+          </button>
+          <button className="mypay-transfer-item action" onClick={() => onAction("wallet")}>
+            <span className="mypay-purple-circle"><TransferWalletSvg /></span>
+            <small>My Pay<br />Wallet</small>
+          </button>
+          <button className="mypay-transfer-item action" onClick={() => onAction("check-balance")}>
+            <span className="mypay-purple-circle"><TransferBalanceSvg /></span>
+            <small>Check<br />Balance</small>
+          </button>
+        </div>
       </section>
 
-      <section className="section"><h2>Recharge &amp; Bills</h2><div className="tile-grid">{TILES.slice(0, 4).map(([title, icon, action]) => tile(title, icon, action))}</div><div className="more-row"><button className="wide-btn action" onClick={() => onAction("lpg")}>Book an LPG cylinder</button><button className="more-btn action" onClick={() => onAction("more-recharge")}>More →</button></div></section>
-      <section className="section" id="loansSection"><h2>Loans</h2><div className="tile-grid">{TILES.slice(4, 8).map(([title, icon, action]) => tile(title, icon, action))}</div><div className="more-row"><button className="wide-btn action" onClick={() => onAction("mutual-loan")}>Get Mutual fund loans</button><button className="more-btn action" onClick={() => onAction("more-loans")}>More →</button></div></section>
-      <section className="section" id="goldSection"><h2>Gold &amp; Silver</h2><div className="tile-grid">{TILES.slice(8, 12).map(([title, icon, action]) => tile(title, icon, action))}</div><div className="more-row"><button className="wide-btn action" onClick={() => onAction("daily-gold")}>Resume daily Gold savings</button><button className="more-btn action" onClick={() => onAction("more-gold")}>More →</button></div></section>
-      <button className="green-banner action" onClick={() => onAction("credit-score")}><p>PayFlow</p><h3>Explore financial tools →</h3></button>
-      <section className="section" id="insuranceSection"><h2>Insurance</h2><div className="tile-grid">{TILES.slice(12).map(([title, icon, action]) => tile(title, icon, action))}</div></section>
-      <section className="section history" id="historySection"><div className="section-head"><h2>History</h2><button className="refer-pill action" onClick={() => onAction("open-history")}>View All</button></div><HistoryList groups={groups} /></section>
-      <nav className="bottom-nav">
+      <div className="mypay-offer-strip">
+        <button type="button" className="mypay-offer-chip action" onClick={() => onAction("demo-info")}>
+          <OfferPercentSvg />
+          <span>Up to ₹100 Cashback on UPI*</span>
+        </button>
+        <button type="button" className="mypay-offer-chip action" onClick={() => onAction("mutual-loan")}>
+          <OfferMutualFundSvg />
+          <span>Daily Mutual Fund SIPs</span>
+        </button>
+      </div>
+
+      <section className="mypay-section">
+        <div className="mypay-section-head">
+          <h2>Recharge &amp; Bills</h2>
+        </div>
+        <div className="mypay-bills-grid">
+          <button className="mypay-bill-item action" onClick={() => onAction("mobile-recharge")}>
+            <span className="mypay-bill-tile"><BillMobileSvg /></span>
+            <small>Mobile<br />Recharge</small>
+          </button>
+          <button className="mypay-bill-item action" onClick={() => onAction("tuition-fees")}>
+            <span className="mypay-bill-tile"><BillTuitionSvg /></span>
+            <small>Tuition<br />Fees</small>
+          </button>
+          <button className="mypay-bill-item action" onClick={() => onAction("electricity-bill")}>
+            <span className="mypay-bill-tile"><BillElectricitySvg /></span>
+            <small>Electricity<br />Bill</small>
+          </button>
+          <button className="mypay-bill-item action" onClick={() => onAction("loan-repayment")}>
+            <span className="mypay-bill-tile"><BillLoanSvg /></span>
+            <small>Loan<br />Repayment</small>
+          </button>
+        </div>
+        <div className="mypay-promo-row">
+          <button type="button" className="mypay-jio-card action" onClick={() => onAction("jio-sim")}>
+            <span>Get Jio SIM delivered – FREE</span>
+            <SimCardSvg />
+          </button>
+          <button type="button" className="mypay-more-card action" onClick={() => onAction("more-recharge")}>
+            More →
+          </button>
+        </div>
+      </section>
+
+      <div className="mypay-divider" />
+      <section className="mypay-section mypay-loans-section" id="loansSection">
+        <div className="mypay-section-head">
+          <h2>Loans</h2>
+        </div>
+      </section>
+
+      <section className="section history" id="historySection">
+        <div className="section-head">
+          <h2>History</h2>
+          <button className="refer-pill action" onClick={() => onAction("open-history")}>View All</button>
+        </div>
+        <HistoryList groups={groups} />
+      </section>
+
+      <nav className="bottom-nav mypay-bottom-nav">
         <button className={`nav-item ${activeNav === "home" ? "active" : ""}`} onClick={() => onNav("home")}><Icon className="nav-glyph">home</Icon><span>Home</span></button>
         <button className={`nav-item ${activeNav === "search" ? "active" : ""}`} onClick={() => onNav("search")}><Icon className="nav-glyph">search</Icon><span>Search</span></button>
-        <button className="scan-btn action" onClick={() => onAction("open-scanner")}><Icon>qr_code_scanner</Icon></button>
+        <button className="scan-btn mypay-scan-fab action" onClick={() => onAction("open-scanner")} aria-label="Scan any QR"><QrScanSvg size={26} color="#ffffff" /></button>
         <button className={`nav-item ${activeNav === "alerts" ? "active" : ""}`} onClick={() => onNav("alerts")}><Icon className="nav-glyph">notifications</Icon><span>Alerts</span></button>
         <button className={`nav-item ${activeNav === "history" ? "active" : ""}`} onClick={() => onNav("history")}><Icon className="nav-glyph">history</Icon><span>History</span></button>
       </nav>
@@ -161,19 +245,51 @@ function Scanner({ scanner, onClose, onFile, onSwitchCamera }) {
     }
   };
   return (
-    <section className="scanner-screen" aria-label="QR scanner">
-      <div className="scanner-top scanner-headline"><button className="back-btn action" onClick={onClose} aria-label="Close scanner">←</button><div><h3>Scan any QR</h3></div><button className="circle-btn action" onClick={onSwitchCamera} aria-label="Switch camera"><Icon>flip_camera_android</Icon></button></div>
-      <div className="camera-wrap"><video id="scannerVideo" ref={scanner.videoRef} autoPlay muted playsInline aria-label="Live QR scanner camera preview" /><div className="scan-box" aria-hidden="true"><i className="scan-corner top-left" /><i className="scan-corner top-right" /><i className="scan-corner bottom-left" /><i className="scan-corner bottom-right" /></div></div>
-      <p className="scanner-status">{scanner.status}</p>
-      <div className="scanner-tools">
-        <button type="button" className="tool-btn action" onClick={() => uploadRef.current?.click()} aria-label="Choose a QR image from gallery"><Icon>imagesmode</Icon></button>
-        <button className={`tool-btn action ${scanner.torchOn ? "active" : ""}`} onClick={scanner.toggleTorch} aria-label="Toggle torch"><Icon>{scanner.torchOn ? "flashlight_off" : "flashlight_on"}</Icon></button>
+    <section className="scanner-screen mypay-scanner" aria-label="QR scanner">
+      <div className="mypay-scanner-top">
+        <button className="back-btn action" onClick={onClose} aria-label="Close scanner">←</button>
+        <div className="mypay-scanner-titles">
+          <h3>Scan any QR</h3>
+          <small>All UPI QR Codes • Instant Scan &amp; Pay</small>
+        </div>
+        <button className="mypay-help-btn action" onClick={onSwitchCamera} aria-label="Switch camera">?</button>
       </div>
-      <div className="scanner-tool-labels"><span>Gallery</span><span>Flash</span></div>
+      <div className="camera-wrap mypay-camera-wrap">
+        <video id="scannerVideo" ref={scanner.videoRef} autoPlay muted playsInline aria-label="Live QR scanner camera preview" />
+        <div className="scan-box mypay-scan-box" aria-hidden="true">
+          <i className="scan-corner top-left" />
+          <i className="scan-corner top-right" />
+          <i className="scan-corner bottom-left" />
+          <i className="scan-corner bottom-right" />
+        </div>
+      </div>
+      <p className="scanner-status">{scanner.status}</p>
+      <div className="mypay-scanner-tools">
+        <button type="button" className="mypay-scanner-tool action" onClick={() => uploadRef.current?.click()} aria-label="Upload QR">
+          <span className="mypay-tool-circle"><Icon>imagesmode</Icon></span>
+          <small>Upload QR</small>
+        </button>
+        <button type="button" className={`mypay-scanner-tool action ${scanner.torchOn ? "is-active" : ""}`} onClick={scanner.toggleTorch} aria-label="Toggle torch">
+          <span className="mypay-tool-circle"><Icon>{scanner.torchOn ? "flashlight_off" : "flashlight_on"}</Icon></span>
+          <small>Torch</small>
+        </button>
+      </div>
+      <div className="mypay-scanner-promo">
+        <span className="mypay-white-pct">%</span>
+        <p>Assured cashback up to ₹100 on UPI<br />payments*</p>
+      </div>
+      <div className="mypay-scanner-footer">MY PAY &nbsp;|&nbsp; UPI</div>
       <input ref={uploadRef} type="file" accept="image/*" hidden onChange={readFile} />
       <canvas ref={scanner.canvasRef} hidden />
     </section>
   );
+}
+
+function getRecipientInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, onSubmit, vpaVerification }) {
@@ -190,7 +306,7 @@ function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, 
   });
   return <section className="pay-screen" aria-label="Enter payment amount">
     <header className="pay-header"><button className="back-btn action" onClick={onBack}>←</button><h2>Pay</h2><button className="circle-btn action" aria-label="Help"><Icon>help</Icon></button></header>
-    <div className="pay-body"><div className="pay-user-card"><div className="pay-avatar">{displayInfo.nameAvailable ? displayInfo.displayName[0].toUpperCase() : "?"}</div><div className="pay-user-meta">
+    <div className="pay-body"><div className="pay-user-card"><div className="pay-avatar">{displayInfo.nameAvailable ? getRecipientInitials(displayInfo.displayName) : "?"}</div><div className="pay-user-meta">
       <small className="recipient-detail-label">{displayInfo.label}</small>
       <h3 className={displayInfo.nameAvailable ? "recipient-name" : "recipient-name is-unavailable"}>{displayInfo.displayName}</h3>
       {!isQrRecipient && !displayInfo.isVerified && <p></p>}
@@ -200,12 +316,11 @@ function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, 
       {isQrRecipient && !hasRecipientDetails && <strong className="recipient-missing" role="status">Recipient details not available</strong>}
       {isQrRecipient && recipientName && !recipientDetail && <small className="recipient-missing">UPI ID not available. payment cannot continue.</small>}
     </div>
-      <div className="pay-input-wrap active"><label htmlFor="payAmountInput">₹ {qrAmountIsFixed ? "QR amount" : "Enter amount"}</label><input id="payAmountInput" type="number" min="0.01" max="10000000" step="0.01" value={amount} readOnly={qrAmountIsFixed} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" /></div>
+      <div className="pay-input-wrap active"><label htmlFor="payAmountInput">₹ {qrAmountIsFixed ? "QR amount" : "Enter amount"}</label><input id="payAmountInput" autoFocus type="number" inputMode="decimal" min="0.01" max="10000000" step="0.01" value={amount} readOnly={qrAmountIsFixed} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" /></div>
       <div className="pay-input-wrap"><label htmlFor="payMessageInput">Add a message (optional)</label><input id="payMessageInput" type="text" maxLength="120" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Add a message (optional)" /></div>
     </div></div>
-    <p className="demo-pay-note"></p>
     <div className="pay-actions-footer">
-      <button className="pay-bottom-btn action" onClick={onSubmit} disabled={!Number(amount) || Number(amount) <= 0 || (isQrRecipient && !recipientDetail)}>{isQrRecipient && !recipientDetail ? "UPI ID unavailable" : "Confirm"}</button>
+      <button className={`pay-bottom-btn mypay-proceed-btn action ${Number(amount) > 0 && !(isQrRecipient && !recipientDetail) ? "is-ready" : ""}`} onClick={onSubmit} disabled={!Number(amount) || Number(amount) <= 0 || (isQrRecipient && !recipientDetail)}>{isQrRecipient && !recipientDetail ? "UPI ID unavailable" : "Proceed To Pay"}</button>
     </div>
   </section>;
 }
@@ -242,6 +357,8 @@ function PaymentResult({ payment, onDone, onDetails, onShare, onSplit, onPromo }
   const verified = payment.verified === true;
   const recipientName = getRecipientDisplayName(payment.party);
   const profileImage = verified && typeof payment.profileImage === "string" ? payment.profileImage : "";
+  const [imgFailed, setImgFailed] = useState(false);
+  const recipientInitials = getRecipientInitials(recipientName || payment.detail);
   const receiverLabel = verified
     ? (payment.maskedMobile || payment.detail || "Recipient verified")
     : (payment.source === "qr"
@@ -253,7 +370,7 @@ function PaymentResult({ payment, onDone, onDetails, onShare, onSplit, onPromo }
       <h2>{verified ? "Payment Successful" : "Payment Successful"}</h2>
       <p>{payment.fullDate}</p>
     </div>
-    <article className="success-card"><div className="success-recipient-row"><div className="success-avatar">{profileImage ? <img src={profileImage} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : <FictionalAvatarSvg />}</div><div className="success-recipient-content"><div className="success-user-meta"><h3>{recipientName}</h3><small>{receiverLabel}</small></div>
+    <article className="success-card"><div className="success-recipient-row"><div className="success-avatar">{profileImage && !imgFailed ? <img src={profileImage} alt="" onError={() => setImgFailed(true)} /> : <span>{recipientInitials}</span>}</div><div className="success-recipient-content"><div className="success-user-meta"><h3>{recipientName}</h3><small>{receiverLabel}</small></div>
       <div className="success-money-row"><p className="success-amount">₹{payment.amount}</p><button className="split-expense action" onClick={onSplit}>Split Expense</button></div></div></div>
       <div className="success-actions"><button className="ghost action" onClick={onDetails}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4.25 4.3v12.2H7z"/><path d="M14 3.75v4.5h4.25M10 12h5M10 15.5h5"/></svg>View Details</button><button className="ghost action" onClick={onShare}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.5M8.3 13.2l7.4 4.5"/></svg>Share Receipt</button></div>
     </article>
@@ -306,6 +423,7 @@ function App() {
   const [payment, setPayment] = useState(null);
   const [paymentError, setPaymentError] = useState("");
   const [detailsPayment, setDetailsPayment] = useState(null);
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [query, setQuery] = useState("");
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -386,6 +504,7 @@ function App() {
     paymentAttemptKey.current = "";
     setPanel("");
     setScreen("pay");
+    setAccountSheetOpen(false);
     if ((source === "qr" || source === "manual") && detail) {
       const controller = new AbortController();
       vpaVerifyAbortRef.current = controller;
@@ -405,6 +524,13 @@ function App() {
   }, [openPayment]);
   const scanner = useQrScanner(screen === "scanner", onScanned);
 
+  const openAccountSheet = () => {
+    if (recipient.source === "qr" && !recipient.detail) { notify("UPI ID is missing from this QR. payment cannot continue."); return; }
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 10_000_000) { notify("Enter an amount between ₹0.01 and ₹1 crore"); return; }
+    setAccountSheetOpen(true);
+  };
+
   const startPayment = async () => {
     if (paymentBusy.current) return;
     if (recipient.source === "qr" && !recipient.detail) { notify("UPI ID is missing from this QR. payment cannot continue."); return; }
@@ -413,6 +539,7 @@ function App() {
     paymentBusy.current = true;
     if (!paymentAttemptKey.current) paymentAttemptKey.current = crypto.randomUUID();
     setScreen("loading");
+    await new Promise((resolve) => setTimeout(resolve, 2600));
     try {
       const response = await fetch("/api/payment/pay", {
         method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": paymentAttemptKey.current },
@@ -421,7 +548,6 @@ function App() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "Payment preview is unavailable");
       const { payment: confirmed, outcome } = validateDemoResponse(result, { party: recipient.name, detail: recipient.detail, amount: parsedAmount });
-      if (outcome === "success") await playDemoSuccessSound();
       const now = new Date(confirmed.recordedAt);
 
       const record = {
@@ -456,6 +582,7 @@ function App() {
       setPayment(record);
       setPaymentOutcome(outcome);
       setScreen(getDemoOutcomeScreen(outcome));
+      if (outcome === "success") void playDemoSuccessSound();
     } catch (error) {
       setPaymentError(error.message || "ervice unavailable. No payment was processed.");
       setScreen("failure");
@@ -553,8 +680,27 @@ function App() {
     <Home history={history} onAction={handleAction} activeNav={activeNav} onNav={handleNav} />
     {screen === "scanner" && <Scanner scanner={scanner} onClose={goHome} onFile={continueFromScanner} onSwitchCamera={scanner.switchCamera} />}
     {screen === "entry" && <RecipientEntry mode={entryMode} value={entryValue} setValue={setEntryValue} onBack={goHome} onContinue={continueManualEntry} />}
-    {screen === "pay" && <PayScreen recipient={recipient} amount={amount} setAmount={setAmount} message={message} setMessage={setMessage} onBack={goHome} onSubmit={startPayment} vpaVerification={vpaVerification} />}
-    {screen === "loading" && <section className="payment-loading" role="status" aria-live="polite"><div className="loading-ring" /><h3>Processing payment...</h3><p></p></section>}
+    {screen === "pay" && <PayScreen recipient={recipient} amount={amount} setAmount={setAmount} message={message} setMessage={setMessage} onBack={goHome} onSubmit={openAccountSheet} vpaVerification={vpaVerification} />}
+    {screen === "pay" && accountSheetOpen && (
+      <AccountSelectionSheet
+        amount={amount}
+        onClose={() => setAccountSheetOpen(false)}
+        onPay={() => {
+          setAccountSheetOpen(false);
+          setScreen("pin");
+        }}
+        onAction={(act) => notify(act === "add-bank" ? "Bank linking is not connected in demo" : "Credit line is not connected in demo")}
+      />
+    )}
+    {screen === "pin" && (
+      <UpiPinScreen
+        recipientName={getRecipientDisplayName(recipient.name) || recipient.detail}
+        amount={amount}
+        onVerified={startPayment}
+        onNotify={notify}
+      />
+    )}
+    {screen === "loading" && <ProcessingPaymentScreen amount={amount} />}
     {screen === "failure" && <PaymentFailure message={paymentError} onRetry={retryPayment} onBack={() => setScreen("pay")} />}
     {["pending", "cancelled", "failed"].includes(screen) && payment && <PaymentOutcome outcome={paymentOutcome} payment={payment} onDone={goHome} />}
     {screen === "result" && <PaymentResult payment={payment} onDone={goHome} onDetails={() => setDetailsPayment(payment)} onShare={shareReceipt} onSplit={() => handleAction("split-expense")} onPromo={() => notify("promotion preview only. No reward or coupon is active.")} />}

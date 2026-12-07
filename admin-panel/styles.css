@@ -2823,3 +2823,889 @@ input {
     max-height: calc(100dvh - 16px);
   }
 }
+
+
+/* === My Pay Integrated UI Screens (Home, Scanner, Pay Inputs, Account Sheet, PIN, Processing) === */
+.mypay-home {
+  background: #050505;
+}
+
+.mypay-hero {
+  background: linear-gradient(135deg, #1b3fd8 0%, #1576ce 52%, #10b8c4 100%);
+  padding: max(14px, env(safe-area-inset-top)) 20px 20px;
+  min-height: 232px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mypay-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mypay-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mypay-avatar-wrap {
+  position: relative;
+  width: 36px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mypay-avatar-letter {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffb300;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-avatar-qr {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #000000;
+  border: 1.2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-help-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.6px solid rgba(255, 255, 255, 0.9);
+  background: transparent;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mypay-banner-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mypay-banner-copy h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.3px;
+  color: #ffffff;
+}
+
+.mypay-activate-btn {
+  margin-top: 14px;
+  width: 122px;
+  height: 34px;
+  border-radius: 20px;
+  border: 0;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mypay-gauge-wrap {
+  position: relative;
+  width: 164px;
+  height: 108px;
+  flex-shrink: 0;
+}
+
+.mypay-sparkles {
+  position: absolute;
+  top: -4px;
+  right: 0;
+}
+
+.mypay-section {
+  padding: 18px 24px 0;
+}
+
+.mypay-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mypay-section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mypay-refer-chip {
+  background: #4a2312;
+  border: 1px solid #6b3318;
+  border-radius: 20px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #f6a25e;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mypay-refer-coin {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffa84c, #ff6e24);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-transfer-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.mypay-transfer-item {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mypay-offers-tag {
+  position: absolute;
+  top: -7px;
+  background: #ff5a1f;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  z-index: 1;
+}
+
+.mypay-purple-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, #8b3df0 0%, #6a12d6 58%, #5a0fb8 100%);
+  box-shadow: 0 4px 10px rgba(106, 18, 214, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-transfer-item small {
+  margin-top: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: #ffffff;
+}
+
+.mypay-offer-strip {
+  margin-top: 18px;
+  background: #0f0f10;
+  padding: 10px 16px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mypay-offer-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.mypay-offer-chip {
+  height: 50px;
+  border-radius: 14px;
+  background: #0e2a1f;
+  border: 1px solid #1f6b45;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mypay-bills-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.mypay-bill-item {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mypay-bill-tile {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  background: #1c1c1e;
+  border: 1px solid #2e2e30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-bill-item small {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: #ffffff;
+}
+
+.mypay-promo-row {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+}
+
+.mypay-jio-card {
+  flex: 1;
+  height: 50px;
+  border-radius: 14px;
+  background: #1c1c1e;
+  border: 1px solid #2e2e30;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mypay-more-card {
+  height: 50px;
+  border-radius: 14px;
+  background: #1c1c1e;
+  border: 1px solid #2e2e30;
+  padding: 0 18px;
+  color: #b66dff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mypay-divider {
+  margin-top: 20px;
+  height: 1px;
+  background: #1f1f22;
+}
+
+.mypay-loans-section {
+  padding-bottom: 16px;
+}
+
+.mypay-bottom-nav {
+  background: #121212;
+  border-top: 1px solid #222222;
+}
+
+.mypay-scan-fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #7a1fe8;
+  box-shadow: 0 3px 16px rgba(122, 31, 232, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Scanner Screen */
+.mypay-scanner {
+  background: #1c1d1b;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mypay-scanner-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) 18px 8px;
+  z-index: 3;
+}
+
+.mypay-scanner-titles {
+  flex: 1;
+}
+
+.mypay-scanner-titles h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mypay-scanner-titles small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.mypay-scan-box {
+  border-radius: 20px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
+}
+
+.mypay-scan-box .scan-corner {
+  border-color: #8e2bff;
+}
+
+.mypay-scanner-tools {
+  display: flex;
+  justify-content: center;
+  gap: 52px;
+  z-index: 3;
+}
+
+.mypay-scanner-tool {
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mypay-tool-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-scanner-tool.is-active .mypay-tool-circle {
+  background: rgba(122, 31, 232, 0.85);
+}
+
+.mypay-scanner-promo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px;
+  z-index: 3;
+}
+
+.mypay-white-pct {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4a4b47;
+  font-size: 13px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mypay-scanner-promo p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.32;
+  color: #ffffff;
+}
+
+.mypay-scanner-footer {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: rgba(255, 255, 255, 0.55);
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 3;
+}
+
+/* Pay Screen clean single-border fix (no double outline on click) */
+.pay-input-wrap input:focus,
+.pay-input-wrap input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.pay-input-wrap:focus-within {
+  border-color: #9d50ff;
+}
+
+.mypay-proceed-btn {
+  background: #525256;
+  color: #c8c8cc;
+}
+
+.mypay-proceed-btn.is-ready {
+  background: #7a1fe8;
+  color: #ffffff;
+}
+
+/* Account Selection Bottom Sheet */
+.acct-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(0, 0, 0, 0.68);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.acct-sheet-wrap {
+  width: min(100%, 480px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.acct-close-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: #2c2c2e;
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.acct-sheet {
+  width: 100%;
+  background: #19191b;
+  border-radius: 18px 18px 0 0;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.acct-sheet-header {
+  padding: 18px 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffffff;
+}
+
+.acct-sheet-header span {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.acct-sheet-header strong {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.acct-divider {
+  height: 1px;
+  background: #262629;
+}
+
+.acct-subhead {
+  padding: 16px 20px 8px;
+  font-size: 13px;
+  color: #a0a0a5;
+}
+
+.acct-bank-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px 20px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.acct-bank-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.acct-bank-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.acct-bank-info strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.acct-bank-info small {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #a0a0a5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acct-upi-pill {
+  font-size: 9.5px;
+  font-style: italic;
+  font-weight: 700;
+  border: 1px solid #55555a;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #d0d0d5;
+}
+
+.acct-row-amt {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.acct-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #5a5a60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acct-check.is-selected {
+  background: #19b854;
+  border-color: #19b854;
+}
+
+.acct-method-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 13px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffffff;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.acct-chev {
+  color: #7a7a80;
+  font-size: 18px;
+}
+
+.acct-pay-wrap {
+  padding: 14px 16px 4px;
+}
+
+.acct-pay-btn {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 10px;
+  background: #7a1fe8;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 6-Digit UPI PIN Screen */
+.upi-pin-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #f5f6f8;
+  color: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+}
+
+.upi-pin-header {
+  padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.upi-pin-bank {
+  display: block;
+  font-size: 14px;
+  color: #333333;
+  font-weight: 500;
+}
+
+.upi-pin-acct {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: 0.4px;
+}
+
+.upi-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 22px;
+  font-weight: 800;
+  font-style: italic;
+  color: #4a4a4a;
+}
+
+.upi-pin-subbar {
+  background: #e7e9ee;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14.5px;
+  color: #333333;
+}
+
+.upi-pin-center {
+  flex: 1;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.upi-pin-center h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #333333;
+  letter-spacing: 0.5px;
+}
+
+.upi-pin-slots {
+  margin-top: 34px;
+  display: flex;
+  gap: 10px;
+}
+
+.upi-pin-slot {
+  width: 40px;
+  height: 36px;
+  border-bottom: 1.6px solid #b5b9c2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upi-pin-slot.is-active,
+.upi-pin-slot.is-filled {
+  border-bottom: 2px solid #1a1a1a;
+}
+
+.upi-pin-slot i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  display: block;
+}
+
+.upi-pin-warning {
+  margin-top: 44px;
+  width: 100%;
+  max-width: 360px;
+  background: #f1e2bc;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.upi-warn-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e5a400;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.upi-pin-warning p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #2b2b2b;
+  text-align: center;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.upi-pin-keypad {
+  background: #ebedf2;
+  padding: 10px 12px max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.upi-key {
+  height: 58px;
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  font-weight: 400;
+  color: #142663;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.upi-submit-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #0b1b5c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Processing Payment Screen */
+.mypay-processing-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: #19191b;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 24px max(24px, env(safe-area-inset-bottom));
+}
+
+.mypay-processing-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.mypay-pill-loader {
+  width: 96px;
+  height: 36px;
+  border-radius: 18px;
+  background: #f3e5ff;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+
+.mypay-pill-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ba75ff;
+  animation: mypaySlidePill 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes mypaySlidePill {
+  from { transform: translateX(0); }
+  to { transform: translateX(60px); }
+}
+
+.mypay-processing-center h3 {
+  margin: 28px 0 0;
+  font-size: 17.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mypay-processing-footer {
+  margin: 0;
+  font-size: 13.5px;
+  color: #c6c6cc;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.mypay-processing-footer.is-visible {
+  opacity: 1;
+}
