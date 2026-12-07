@@ -580,7 +580,7 @@ function getLatestPayment() {
 function createReceiptText(payment) {
   const when = payment.fullDate || payment.time || "Just now";
   return [
-    "DEMO Payment Receipt",
+    "Payment Receipt",
     `To: ${payment.party}`,
     `Amount: ₹${payment.amount}`,
     "Status: DEMO — no real money transferred",

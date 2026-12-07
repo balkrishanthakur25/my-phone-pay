@@ -8,8 +8,7 @@ const ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
-  "./reference-promo-demo.jpg",
-  "./sounds/payment-success.mp3"
+  "./reference-promo-demo.jpg"
 ];
 
 self.addEventListener("install", (event) => {
