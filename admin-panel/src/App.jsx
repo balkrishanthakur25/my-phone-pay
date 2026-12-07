@@ -4,10 +4,24 @@ import { verifyVpa } from "./vpaVerification.js";
 import { UNAVAILABLE_RECIPIENT_NAME, getRecipientDisplayInfo, getRecipientDisplayName } from "./recipientDisplay.js";
 import { createReceiptImage } from "./receipt.js";
 import { CashbackBannerCard, FictionalAvatarSvg, PromoAdCard } from "./DemoPromos.jsx";
-import { createCustomAudioController, getDemoOutcomeScreen, readSoundboxSettings, saveSoundboxSettings, validateCustomAudioFile, validateDemoResponse } from "./soundbox.js";
+import { getDemoOutcomeScreen, validateDemoResponse } from "./soundbox.js";
 
 const STORAGE_KEY = "pay_demo_state_v1";
-const DEFAULT_CUSTOM_AUDIO = { url: "/sounds/custom-preview.mp3", name: "custom-preview.mp3" };
+const DEMO_SUCCESS_SOUND = "/sounds/demo-payment-success.mp3";
+
+function playDemoSuccessSound() {
+  if (typeof Audio !== "function") return Promise.resolve();
+  return new Promise((resolve) => {
+    const audio = new Audio(DEMO_SUCCESS_SOUND);
+    audio.volume = 1;
+    audio.preload = "auto";
+    const finish = () => resolve();
+    audio.addEventListener("ended", finish, { once: true });
+    audio.addEventListener("error", finish, { once: true });
+    audio.play().catch(finish);
+  });
+}
+
 const SERVICES = [
   "To Mobile Number", "To Bank & Self A/c", "Receive Money", "Check Balance",
   "Mobile Recharge", "Credit Card Bill", "Electricity Bill", "Loan Repayment",
@@ -92,7 +106,6 @@ function Home({ history, onAction, activeNav, onNav }) {
           <button className="avatar-btn action" onClick={() => onAction("profile")} aria-label="Profile"><span>P</span></button>
           <span className="brand-mark" aria-hidden="true"><img src="/icon-192.png?v=4" alt="" /></span><strong className="brand-name">PayFlow</strong>
           <button className="circle-btn action" onClick={() => onAction("help")} aria-label="Help"><Icon>help</Icon></button>
-          <button className="circle-btn action" onClick={() => onAction("soundbox-settings")} aria-label="Demo soundbox settings"><Icon>settings</Icon></button>
           <button className="circle-btn install-btn action hidden" id="installBtn" onClick={() => onAction("install-app")} aria-label="Install app"><Icon>download</Icon></button>
         </div>
         <button className="credit-hero action" onClick={() => onAction("credit-score")}>
@@ -175,40 +188,20 @@ function PayScreen({ recipient, amount, setAmount, message, setMessage, onBack, 
     source: recipient.source,
     vpaVerification
   });
-  const showVerifyStatus = (isQrRecipient || recipient.source === "manual")
-    && Boolean(recipientDetail)
-    && vpaVerification?.status
-    && vpaVerification.status !== "idle"
-    && vpaVerification.status !== "cancelled";
-  const verifyStatusClass = vpaVerification?.status === "invalid"
-    ? "vpa-verify-status is-invalid"
-    : vpaVerification?.status === "timeout" || vpaVerification?.status === "error"
-      ? "vpa-verify-status is-warning"
-      : "vpa-verify-status";
   return <section className="pay-screen" aria-label="Enter payment amount">
     <header className="pay-header"><button className="back-btn action" onClick={onBack}>←</button><h2>Pay</h2><button className="circle-btn action" aria-label="Help"><Icon>help</Icon></button></header>
     <div className="pay-body"><div className="pay-user-card"><div className="pay-avatar">{displayInfo.nameAvailable ? displayInfo.displayName[0].toUpperCase() : "?"}</div><div className="pay-user-meta">
       <small className="recipient-detail-label">{displayInfo.label}</small>
       <h3 className={displayInfo.nameAvailable ? "recipient-name" : "recipient-name is-unavailable"}>{displayInfo.displayName}</h3>
       {!isQrRecipient && !displayInfo.isVerified && <p>Name from entry · not verified</p>}
-      {displayInfo.detail && <small className="payee-detail">{displayInfo.detailLabel}: {displayInfo.detail}</small>}
+      {isQrRecipient && displayInfo.detail && <small className="payee-detail">{displayInfo.detailLabel}: {displayInfo.detail}</small>}
       {recipient.phone && <small className="payee-detail">Phone (from QR · unverified): {recipient.phone}</small>}
       {isQrRecipient && !recipientName && recipientDetail && <small className="recipient-missing">{recipient.payeeNameProvided ? "A QR payment-service label was not shown as a payee name." : "This QR does not include a payee name."}</small>}
-      {showVerifyStatus && <small className={verifyStatusClass} role={vpaVerification.status === "invalid" ? "alert" : "status"}>{vpaVerification.message}</small>}
       {isQrRecipient && !hasRecipientDetails && <strong className="recipient-missing" role="status">Recipient details not available</strong>}
       {isQrRecipient && recipientName && !recipientDetail && <small className="recipient-missing">UPI ID not available. Demo payment cannot continue.</small>}
     </div>
       <div className="pay-input-wrap active"><label htmlFor="payAmountInput">₹ {qrAmountIsFixed ? "QR amount" : "Enter amount"}</label><input id="payAmountInput" type="number" min="0.01" max="10000000" step="0.01" value={amount} readOnly={qrAmountIsFixed} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" /></div>
       <div className="pay-input-wrap"><label htmlFor="payMessageInput">Add a message (optional)</label><input id="payMessageInput" type="text" maxLength="120" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Add a message (optional)" /></div>
-      {isQrRecipient && <div className="pay-input-wrap"><label>QR details · unverified</label><dl className="qr-details-grid">
-        <div><dt>Currency</dt><dd>{recipient.currency || "INR"}</dd></div>
-        <div><dt>Phone</dt><dd className={recipient.phone ? "" : "is-unavailable"}>{recipient.phone || "Not included in QR"}</dd></div>
-        <div><dt>Note (tn)</dt><dd className={recipient.note ? "" : "is-unavailable"}>{recipient.note || "Not included in QR"}</dd></div>
-        <div><dt>QR Reference (tr)</dt><dd className={recipient.transactionRef ? "" : "is-unavailable"}>{recipient.transactionRef || "Not included in QR"}</dd></div>
-        <div><dt>Txn ID (tid)</dt><dd className={recipient.transactionId ? "" : "is-unavailable"}>{recipient.transactionId || "Not included in QR"}</dd></div>
-        <div><dt>Merchant Code (mc)</dt><dd className={recipient.merchantCode ? "" : "is-unavailable"}>{recipient.merchantCode || "Not included in QR"}</dd></div>
-        <div><dt>Merchant ID (mid)</dt><dd className={recipient.merchantId ? "" : "is-unavailable"}>{recipient.merchantId || "Not included in QR"}</dd></div>
-      </dl></div>}
     </div></div>
     <p className="demo-pay-note">DEMO only. No money moves and no bank account is used.</p>
     <div className="pay-actions-footer">
@@ -240,32 +233,6 @@ function PaymentOutcome({ outcome, payment, onDone }) {
   </section>;
 }
 
-function SoundboxSettings({ settings, onChange, customAudio, onSelectAudio, onPreviewAudio, onClearAudio, onClose }) {
-  const audioInputRef = useRef(null);
-  const handleFileChange = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) onSelectAudio(file);
-  };
-  return <section className="soundbox-settings" role="dialog" aria-modal="true" aria-labelledby="soundboxTitle">
-    <header><div><span className="soundbox-kicker">PAYFLOW · AUDIO PREVIEW</span><h2 id="soundboxTitle">Audio preview settings</h2></div><button className="circle-btn action" onClick={onClose} aria-label="Close settings">×</button></header>
-    <p>Default payment-received sounds and automatic voice announcements are disabled. You can select your own audio file to preview manually.</p>
-    <label className="soundbox-toggle"><span><strong>Audio preview</strong><small>Allow manual preview of your selected audio file</small></span><input type="checkbox" checked={settings.enabled} onChange={(event) => onChange({ ...settings, enabled: event.target.checked })} /></label>
-    <label className="soundbox-control"><span>Volume <strong>{Math.round(settings.volume * 100)}%</strong></span><input type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={(event) => onChange({ ...settings, volume: Number(event.target.value) })} /></label>
-    <div className="soundbox-control">
-      <span>Custom audio file</span>
-      <small className="soundbox-hint">{customAudio?.name ? `Selected: ${customAudio.name}` : "No custom audio file selected."}</small>
-      <input ref={audioInputRef} type="file" accept="audio/*" hidden onChange={handleFileChange} />
-      <div className="soundbox-audio-actions">
-        <button type="button" className="ghost action" onClick={() => audioInputRef.current?.click()}>Select audio file</button>
-        {customAudio?.url && <button type="button" className="ghost action" onClick={onClearAudio}>Remove</button>}
-      </div>
-    </div>
-    <button type="button" className="primary action" onClick={onPreviewAudio} disabled={!customAudio?.url || !settings.enabled}>Preview Sound</button>
-    <small className="soundbox-hint">Plays only as a manual UI preview when tapped, never automatically as a payment confirmation.</small>
-  </section>;
-}
-
 function RecipientEntry({ mode, value, setValue, onBack, onContinue }) {
   const isMobile = mode === "mobile";
   return <section className="upi-entry-screen"><header className="pay-header"><button className="back-btn action" onClick={onBack}>←</button><h2>{isMobile ? "Enter mobile number" : "Enter UPI ID"}</h2><button className="circle-btn action"><Icon>help</Icon></button></header><div className="upi-entry-body"><p>{isMobile ? "Enter a number for a demo preview. PayFlow cannot look up its owner." : "Enter a UPI ID for a demo preview. PayFlow cannot verify the account owner or send funds."}</p><label htmlFor="recipientInput">{isMobile ? "Mobile number" : "UPI ID"}</label><input id="recipientInput" autoComplete="off" inputMode={isMobile ? "numeric" : "email"} maxLength={isMobile ? 10 : 100} placeholder={isMobile ? "10-digit mobile number" : "name@bank"} value={value} onChange={(event) => setValue(event.target.value)} /><button className="primary action" onClick={onContinue}>Continue</button></div></section>;
@@ -284,7 +251,7 @@ function PaymentResult({ payment, onDone, onDetails, onShare, onSplit, onPromo }
   return <section className="success-screen" aria-label={verified ? "Verified payment result" : "Payment preview"}>
     <div className="success-main">
       <div className="success-check" aria-label={verified ? "Payment verified successful" : "Payment preview"}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m13 25 8 8L36 16" /></svg></div>
-      <h2>{verified ? "Payment Successful" : "Payment Preview"}</h2>
+      <h2>{verified ? "Payment Successful" : "Demo Payment Successful"}</h2>
       <p>{payment.fullDate}</p>
     </div>
     <article className="success-card"><div className="success-recipient-row"><div className="success-avatar">{profileImage ? <img src={profileImage} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : <FictionalAvatarSvg />}</div><div className="success-recipient-content"><div className="success-user-meta"><h3>{recipientName}</h3><small>{receiverLabel}</small></div>
@@ -343,21 +310,11 @@ function App() {
   const [toast, setToast] = useState("");
   const [query, setQuery] = useState("");
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [soundboxSettings, setSoundboxSettings] = useState(readSoundboxSettings);
-  const [soundboxOpen, setSoundboxOpen] = useState(false);
-  const [customAudio, setCustomAudio] = useState(DEFAULT_CUSTOM_AUDIO);
   const [vpaVerification, setVpaVerification] = useState({ status: "idle", verified: false, registeredName: "", message: "" });
   const paymentBusy = useRef(false);
   const toastTimer = useRef(null);
   const paymentAttemptKey = useRef("");
-  const customAudioUrlRef = useRef("");
-  const customAudioControllerRef = useRef(null);
-  if (!customAudioControllerRef.current) customAudioControllerRef.current = createCustomAudioController();
   const vpaVerifyAbortRef = useRef(null);
-
-  useEffect(() => {
-    saveSoundboxSettings(soundboxSettings);
-  }, [soundboxSettings]);
 
   const notify = useCallback((text) => {
     setToast(text);
@@ -383,8 +340,6 @@ function App() {
       window.removeEventListener("beforeinstallprompt", onInstall);
       clearTimeout(toastTimer.current);
       vpaVerifyAbortRef.current?.abort();
-      customAudioControllerRef.current?.stop();
-      if (customAudioUrlRef.current) URL.revokeObjectURL(customAudioUrlRef.current);
     };
   }, []);
 
@@ -467,6 +422,7 @@ function App() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "Payment preview is unavailable");
       const { payment: confirmed, outcome } = validateDemoResponse(result, { party: recipient.name, detail: recipient.detail, amount: parsedAmount });
+      if (outcome === "success") await playDemoSuccessSound();
       const now = new Date(confirmed.recordedAt);
 
       const record = {
@@ -529,7 +485,6 @@ function App() {
 
   const handleAction = async (action) => {
     switch (action) {
-      case "soundbox-settings": setSoundboxOpen(true); break;
       case "open-scanner": setScreen("scanner"); setPanel(""); break;
       case "transfer-mobile": beginManualEntry("mobile"); break;
       case "transfer-bank": beginManualEntry("upi"); break;
@@ -593,43 +548,6 @@ function App() {
     if (value) openPayment(value, value.amount);
   };
 
-  const selectCustomAudio = (file) => {
-    const check = validateCustomAudioFile(file);
-    if (!check.valid) {
-      notify(check.message);
-      return;
-    }
-    customAudioControllerRef.current?.stop();
-    if (customAudioUrlRef.current) URL.revokeObjectURL(customAudioUrlRef.current);
-    const nextUrl = URL.createObjectURL(file);
-    customAudioUrlRef.current = nextUrl;
-    setCustomAudio({ url: nextUrl, name: check.name });
-    notify(`Custom audio selected: ${check.name}`);
-  };
-
-  const clearCustomAudio = () => {
-    customAudioControllerRef.current?.stop();
-    if (customAudioUrlRef.current) URL.revokeObjectURL(customAudioUrlRef.current);
-    customAudioUrlRef.current = "";
-    setCustomAudio({ url: "", name: "" });
-    notify("Custom audio cleared");
-  };
-
-  const previewSelectedAudio = () => {
-    const result = customAudioControllerRef.current.play(customAudio.url, soundboxSettings, {
-      onError: (msg) => notify(msg)
-    });
-    if (!result.played) {
-      if (result.reason === "already_playing") {
-        notify("Preview sound is already playing");
-      } else if (result.reason === "no_audio") {
-        notify("Select a custom audio file first");
-      } else if (result.reason === "disabled" || result.reason === "muted") {
-        notify("Audio preview is muted or disabled");
-      }
-    }
-  };
-
   const filteredServices = SERVICES.filter((service) => service.toLowerCase().includes(query.toLowerCase()));
 
   return <>
@@ -648,7 +566,6 @@ function App() {
       {panel === "history" && <HistoryList groups={[["All previews", history]]} />}
     </section>}
     <DetailsDialog payment={detailsPayment} onClose={() => setDetailsPayment(null)} />
-    {soundboxOpen && <SoundboxSettings settings={soundboxSettings} onChange={setSoundboxSettings} customAudio={customAudio} onSelectAudio={selectCustomAudio} onPreviewAudio={previewSelectedAudio} onClearAudio={clearCustomAudio} onClose={() => setSoundboxOpen(false)} />}
     {toast && <div className="toast" role="status">{toast}</div>}
   </>;
 }

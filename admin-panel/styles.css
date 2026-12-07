@@ -2643,6 +2643,100 @@ input {
   .success-card { margin-top: clamp(14px, 4.8vw, 24px); }
 }
 
+@media (max-width: 600px) and (max-height: 820px) {
+  .success-screen {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  .success-main {
+    margin-top: clamp(12px, 2.5vh, 20px);
+  }
+
+  .success-check {
+    width: clamp(58px, 9vh, 72px);
+    height: clamp(58px, 9vh, 72px);
+  }
+
+  .success-main h2 {
+    margin-top: clamp(10px, 2vh, 16px);
+    font-size: clamp(17px, 2.5vh, 20px);
+  }
+
+  .success-card {
+    --success-card-pad: 16px;
+    margin-top: 12px;
+    padding: 16px var(--success-card-pad) 10px;
+  }
+
+  .success-recipient-row {
+    gap: 16px;
+  }
+
+  .success-avatar,
+  .success-recipient-content {
+    flex-basis: 64px;
+    width: 64px;
+    min-height: 64px;
+    height: 64px;
+  }
+
+  .success-recipient-content {
+    flex: 1 1 auto;
+    height: auto;
+  }
+
+  .success-user-meta h3 { font-size: clamp(16px, 2.6vh, 18px); }
+  .success-user-meta small { font-size: clamp(11px, 1.65vh, 13px); }
+  .success-amount { font-size: clamp(20px, 3vh, 24px); }
+  .split-expense { font-size: clamp(11px, 1.7vh, 13px); }
+
+  .success-actions {
+    min-height: 62px;
+    margin-top: 12px;
+    padding-inline: 6px;
+  }
+
+  .success-actions .ghost {
+    gap: 7px;
+    font-size: clamp(10px, 1.8vh, 13px);
+  }
+
+  .success-actions .ghost svg {
+    width: 38px;
+    height: 38px;
+    padding: 9px;
+  }
+
+  .cashback-banner {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+
+  .cashback-gift { width: 60px; }
+
+  .promo-ad-card {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    padding: 10px 12px 0;
+  }
+
+  .promo-ad-body {
+    gap: 4px;
+    padding: 6px 6px 4px;
+  }
+
+  .promo-ad-art {
+    max-width: min(250px, 72vw);
+    margin-top: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .promo-ad-card {
+    flex: 1 0 auto;
+  }
+}
+
 @media (max-height: 640px) {
   .success-screen { padding-top: max(10px, env(safe-area-inset-top)); }
   .success-main { margin-top: 8px; }

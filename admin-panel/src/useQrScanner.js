@@ -186,7 +186,7 @@ export function parseUpiQr(raw) {
   return null;
 }
 
-function scanCanvas(canvas, context, source, width, height, maxDimension = 1600, rotation = 0, contrast = 1) {
+function scanCanvas(canvas, context, source, width, height, maxDimension = 1600, rotation = 0, contrast = 1, threshold = null) {
   if (!width || !height) return null;
   const scale = Math.min(width * height < 500_000 ? 1.5 : 1, maxDimension / Math.max(width, height));
   const drawWidth = Math.max(1, Math.round(width * scale));
@@ -201,6 +201,16 @@ function scanCanvas(canvas, context, source, width, height, maxDimension = 1600,
   context.drawImage(source, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
   context.restore();
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  if (Number.isFinite(threshold)) {
+    const data = pixels.data;
+    for (let index = 0; index < data.length; index += 4) {
+      const gray = (data[index] * 299 + data[index + 1] * 587 + data[index + 2] * 114) / 1000;
+      const value = gray < threshold ? 0 : 255;
+      data[index] = value;
+      data[index + 1] = value;
+      data[index + 2] = value;
+    }
+  }
   return jsQR(pixels.data, canvas.width, canvas.height, { inversionAttempts: "attemptBoth" });
 }
 
@@ -486,10 +496,11 @@ export default function useQrScanner(active, onScanned) {
       if (!raw) {
         const retryPasses = [
           ...[90, 180, 270].map((rotation) => [rotation, 1]),
-          ...[1.35, 1.8, 2.4].flatMap((contrast) => [0, 90, 180, 270].map((rotation) => [rotation, contrast]))
+          ...[1.35, 1.8, 2.4].flatMap((contrast) => [0, 90, 180, 270].map((rotation) => [rotation, contrast])),
+          ...[120, 160, 200].flatMap((threshold) => [0, 90, 180, 270].map((rotation) => [rotation, 1, threshold]))
         ];
-        for (const [rotation, contrast] of retryPasses) {
-          code = scanCanvas(canvas, context, imageSource, width, height, 1920, rotation, contrast);
+        for (const [rotation, contrast, threshold = null] of retryPasses) {
+          code = scanCanvas(canvas, context, imageSource, width, height, 1920, rotation, contrast, threshold);
           raw = code?.data || await scanWithZxing(canvas);
           if (raw) break;
         }

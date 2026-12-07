@@ -158,22 +158,16 @@ test("PaymentResult keeps a single bottom DEMO badge without repeated header dem
   assert.equal(resultSection.includes("success-demo-tag"), false);
 });
 
-test("bundled custom audio asset exists as MP3 and plays only via manual Preview Sound button", () => {
+test("sound system is completely removed from App.jsx and sound assets are deleted", () => {
   const assetPath = path.join(projectRoot, "admin-panel/public/sounds/custom-preview.mp3");
-  const bytes = fs.readFileSync(assetPath);
-  assert.ok(bytes.length > 0);
-  assert.equal(bytes.subarray(0, 3).toString("ascii"), "ID3");
+  assert.equal(fs.existsSync(assetPath), false);
 
   const appSource = fs.readFileSync(path.join(projectRoot, "admin-panel/src/App.jsx"), "utf8");
-  assert.match(appSource, /\/sounds\/custom-preview\.mp3/);
-  assert.match(appSource, />Preview Sound<\/button>/);
-
-  const startPaymentSection = appSource.slice(
-    appSource.indexOf("const startPayment ="),
-    appSource.indexOf("const retryPayment =")
-  );
-  assert.equal(startPaymentSection.includes("previewCustomAudio"), false);
-  assert.equal(startPaymentSection.includes("playDemoOutcome"), false);
+  assert.equal(appSource.includes("SoundboxSettings"), false);
+  assert.equal(appSource.includes("soundbox-settings"), false);
+  assert.equal(appSource.includes("Preview Sound"), false);
+  assert.equal(appSource.includes("previewCustomAudio"), false);
+  assert.equal(appSource.includes("playDemoOutcome"), false);
 });
 
 test("createCustomAudioController prevents duplicate playback and handles audio load errors", async () => {

@@ -6,6 +6,25 @@ const crypto = require("crypto");
 const net = require("net");
 const { URL } = require("url");
 
+// Load .env from project root without overwriting explicit process.env overrides.
+try {
+  const envPath = path.join(__dirname, ".env");
+  if (process.env.NODE_ENV !== "test" && fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
+      if (eq <= 0) continue;
+      const key = trimmed.slice(0, eq).trim();
+      let val = trimmed.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (!(key in process.env)) process.env[key] = val;
+    }
+  }
+} catch { /* Ignore missing or unreadable .env */ }
+
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
 const PAYMENT_MODE = (process.env.PAYMENT_MODE || "mock").toLowerCase();
@@ -297,9 +316,10 @@ function handlePay(body, res, idempotencyKey) {
 }
 
 /**
- * Validates VPA syntax and rejects verification with 503 when no authorized provider is configured.
+ * Validates VPA syntax and verifies via configured provider (razorpay or cashfree),
+ * or returns 503 when no authorized provider with credentials is configured.
  */
-function handleVerifyVpa(body, res) {
+async function handleVerifyVpa(body, res) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     json(res, 400, { verified: false, status: "invalid_request", message: "Invalid request body" });
     return;
@@ -309,7 +329,144 @@ function handleVerifyVpa(body, res) {
     json(res, 400, { verified: false, status: "invalid_request", message: "A valid UPI ID is required for verification." });
     return;
   }
-  // Safe verification-only foundation: no live provider API or fake lookup is enabled.
+
+  if (VPA_VERIFICATION_PROVIDER === "razorpay") {
+    const keyId = (process.env.RAZORPAY_KEY_ID || "").trim();
+    const keySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
+    if (!keyId || !keySecret) {
+      json(res, 503, {
+        vpa,
+        verified: false,
+        status: "unconfigured",
+        provider: VPA_VERIFICATION_PROVIDER,
+        message: "No authorized VPA verification provider is configured."
+      });
+      return;
+    }
+    try {
+      const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+      const apiRes = await fetch("https://api.razorpay.com/v1/payments/validate/vpa", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Basic ${auth}`
+        },
+        body: JSON.stringify({ vpa }),
+        signal: AbortSignal.timeout(5000)
+      });
+      const data = await apiRes.json().catch(() => null);
+      if (!apiRes.ok) {
+        json(res, 502, {
+          vpa,
+          verified: false,
+          status: "error",
+          provider: "razorpay",
+          message: data?.error?.description || "VPA verification provider error."
+        });
+        return;
+      }
+      const registeredName = typeof data?.customer_name === "string" ? data.customer_name.trim() : "";
+      if (data?.success === true && registeredName) {
+        json(res, 200, {
+          vpa,
+          verified: true,
+          status: "verified",
+          provider: "razorpay",
+          registeredName
+        });
+        return;
+      }
+      json(res, 200, {
+        vpa,
+        verified: false,
+        status: "invalid",
+        provider: "razorpay",
+        message: "UPI ID could not be verified."
+      });
+      return;
+    } catch (error) {
+      const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+      json(res, timedOut ? 504 : 502, {
+        vpa,
+        verified: false,
+        status: timedOut ? "timeout" : "error",
+        provider: "razorpay",
+        message: timedOut ? "VPA verification timed out." : "Could not reach VPA verification provider."
+      });
+      return;
+    }
+  }
+
+  if (VPA_VERIFICATION_PROVIDER === "cashfree") {
+    const clientId = (process.env.CASHFREE_CLIENT_ID || "").trim();
+    const clientSecret = (process.env.CASHFREE_CLIENT_SECRET || "").trim();
+    if (!clientId || !clientSecret) {
+      json(res, 503, {
+        vpa,
+        verified: false,
+        status: "unconfigured",
+        provider: VPA_VERIFICATION_PROVIDER,
+        message: "No authorized VPA verification provider is configured."
+      });
+      return;
+    }
+    const baseUrl = (process.env.CASHFREE_ENV || "").trim().toLowerCase() === "sandbox"
+      ? "https://sandbox.cashfree.com"
+      : "https://api.cashfree.com";
+    try {
+      const apiRes = await fetch(`${baseUrl}/verification/upi`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-client-id": clientId,
+          "x-client-secret": clientSecret
+        },
+        body: JSON.stringify({ vpa }),
+        signal: AbortSignal.timeout(5000)
+      });
+      const data = await apiRes.json().catch(() => null);
+      if (!apiRes.ok) {
+        json(res, 502, {
+          vpa,
+          verified: false,
+          status: "error",
+          provider: "cashfree",
+          message: data?.message || "VPA verification provider error."
+        });
+        return;
+      }
+      const registeredName = typeof data?.name_at_bank === "string" ? data.name_at_bank.trim() : "";
+      if (String(data?.status || "").toUpperCase() === "VALID" && registeredName) {
+        json(res, 200, {
+          vpa,
+          verified: true,
+          status: "verified",
+          provider: "cashfree",
+          registeredName
+        });
+        return;
+      }
+      json(res, 200, {
+        vpa,
+        verified: false,
+        status: "invalid",
+        provider: "cashfree",
+        message: "UPI ID could not be verified."
+      });
+      return;
+    } catch (error) {
+      const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+      json(res, timedOut ? 504 : 502, {
+        vpa,
+        verified: false,
+        status: timedOut ? "timeout" : "error",
+        provider: "cashfree",
+        message: timedOut ? "VPA verification timed out." : "Could not reach VPA verification provider."
+      });
+      return;
+    }
+  }
+
   json(res, 503, {
     vpa,
     verified: false,
@@ -358,7 +515,7 @@ const requestHandler = async (req, res) => {
     if (!allowVpaVerifyRequest(req, res)) return;
     try {
       const body = await readBody(req);
-      handleVerifyVpa(body, res);
+      await handleVerifyVpa(body, res);
     } catch (error) {
       json(res, 400, { verified: false, status: "invalid_request", message: error.message || "Invalid request" });
     }

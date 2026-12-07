@@ -19,7 +19,7 @@ async function unusedPort() {
 
 async function startServer(envOverrides, t) {
   const port = await unusedPort();
-  const env = { ...process.env, HOST: "127.0.0.1", PORT: String(port), PAYMENT_MODE: "mock", ...envOverrides };
+  const env = { ...process.env, HOST: "127.0.0.1", PORT: String(port), PAYMENT_MODE: "mock", NODE_ENV: "test", ...envOverrides };
   for (const [key, value] of Object.entries(envOverrides || {})) {
     if (value === undefined) delete env[key];
   }
