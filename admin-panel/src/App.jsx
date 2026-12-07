@@ -14,14 +14,49 @@ import { AccountSelectionSheet, ProcessingPaymentScreen, UpiPinScreen } from "./
 
 const STORAGE_KEY = "pay_demo_state_v1";
 const DEMO_SUCCESS_SOUND = "/sounds/demo-payment-success.mp3";
+let sharedSuccessAudio = null;
+
+function getSharedSuccessAudio() {
+  if (typeof Audio !== "function") return null;
+  if (!sharedSuccessAudio) {
+    sharedSuccessAudio = new Audio(DEMO_SUCCESS_SOUND);
+    sharedSuccessAudio.preload = "auto";
+  }
+  return sharedSuccessAudio;
+}
+
+function unlockDemoSuccessSound() {
+  const audio = getSharedSuccessAudio();
+  if (!audio) return;
+  try {
+    audio.muted = true;
+    const p = audio.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      }).catch(() => {
+        audio.muted = false;
+      });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+    }
+  } catch {
+    audio.muted = false;
+  }
+}
 
 function playDemoSuccessSound() {
-  if (typeof Audio !== "function") return Promise.resolve();
+  const audio = getSharedSuccessAudio();
+  if (!audio) return Promise.resolve();
   return new Promise((resolve) => {
-    const audio = new Audio(DEMO_SUCCESS_SOUND);
-    audio.volume = 1;
-    audio.preload = "auto";
     const finish = () => resolve();
+    audio.muted = false;
+    audio.volume = 1;
+    audio.currentTime = 0;
     audio.addEventListener("ended", finish, { once: true });
     audio.addEventListener("error", finish, { once: true });
     audio.play().catch(finish);
@@ -545,6 +580,7 @@ function App() {
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 10_000_000) { notify("Enter an amount between ₹0.01 and ₹1 crore"); return; }
     paymentBusy.current = true;
     if (!paymentAttemptKey.current) paymentAttemptKey.current = crypto.randomUUID();
+    unlockDemoSuccessSound();
     setScreen("loading");
     await new Promise((resolve) => setTimeout(resolve, 2600));
     try {
